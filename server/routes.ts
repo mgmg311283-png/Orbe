@@ -130,20 +130,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const totalCollected = paymentsData.reduce((sum, p) => {
         const amount = parseFloat(p.amount);
-        const fxRate = parseFloat(p.fxRate);
-        return sum + (amount * fxRate);
+        // Only multiply by fxRate if currency is USD
+        return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
       }, 0);
 
       const totalPaidToOrtho = payoutsData.reduce((sum, p) => {
         const amount = parseFloat(p.amount);
-        const fxRate = parseFloat(p.fxRate);
-        return sum + (amount * fxRate);
+        // Only multiply by fxRate if currency is USD
+        return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
       }, 0);
 
       const totalAdvances = advancesData.reduce((sum, a) => {
         const amount = parseFloat(a.amount);
-        const fxRate = parseFloat(a.fxRate);
-        return sum + (amount * fxRate);
+        // Only multiply by fxRate if currency is USD
+        return sum + (a.currency === 'USD' ? amount * parseFloat(a.fxRate) : amount);
       }, 0);
 
       const patientBalance = patientBudget - totalCollected;
@@ -225,7 +225,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (caseData && caseData.payoutMode === "prorated") {
         const patientBudget = parseFloat(caseData.patientBudgetTotal);
         const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
-        const paymentAmount = parseFloat(data.amount) * parseFloat(data.fxRate || "1");
+        // Only multiply by fxRate if currency is USD
+        const paymentAmount = data.currency === 'USD' 
+          ? parseFloat(data.amount) * parseFloat(data.fxRate || "1")
+          : parseFloat(data.amount);
         
         const proportion = paymentAmount / patientBudget;
         const suggestedPayoutAmount = orthoBudget * proportion;
@@ -233,7 +236,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Get total payouts so far to check if we exceed budget
         const existingPayouts = await storage.getOrthoPayoutsByCase(data.caseId);
         const totalPaid = existingPayouts.reduce((sum, p) => {
-          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+          const amount = parseFloat(p.amount);
+          // Only multiply by fxRate if currency is USD
+          return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
         }, 0);
 
         const remainingBudget = orthoBudget - totalPaid;
@@ -373,15 +378,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]);
 
         totalCollected += paymentsData.reduce((sum, p) => {
-          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+          const amount = parseFloat(p.amount);
+          // Only multiply by fxRate if currency is USD
+          return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
         }, 0);
 
         totalPaidToOrtho += payoutsData.reduce((sum, p) => {
-          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+          const amount = parseFloat(p.amount);
+          // Only multiply by fxRate if currency is USD
+          return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
         }, 0);
 
         totalAdvances += advancesData.reduce((sum, a) => {
-          return sum + (parseFloat(a.amount) * parseFloat(a.fxRate));
+          const amount = parseFloat(a.amount);
+          // Only multiply by fxRate if currency is USD
+          return sum + (a.currency === 'USD' ? amount * parseFloat(a.fxRate) : amount);
         }, 0);
       }
 
@@ -416,11 +427,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
 
           const totalCollected = paymentsData.reduce((sum, p) => {
-            return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+            const amount = parseFloat(p.amount);
+            // Only multiply by fxRate if currency is USD
+            return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
           }, 0);
 
           const totalPaidToOrtho = payoutsData.reduce((sum, p) => {
-            return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+            const amount = parseFloat(p.amount);
+            // Only multiply by fxRate if currency is USD
+            return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
           }, 0);
 
           return {

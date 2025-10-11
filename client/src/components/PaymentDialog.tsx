@@ -32,7 +32,7 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
     onSubmit({ 
       currency, 
       amount: parseFloat(amount), 
-      fxRate: parseFloat(fxRate), 
+      fxRate: currency === "USD" ? parseFloat(fxRate) : 1,
       method 
     });
   };
