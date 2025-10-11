@@ -188,6 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Payments API
   app.post("/api/payments", isAuthenticated, async (req, res) => {
     try {
+      console.log("Payment request body:", JSON.stringify(req.body, null, 2));
       const data = insertPaymentSchema.parse(req.body);
       const payment = await storage.createPayment(data);
 
