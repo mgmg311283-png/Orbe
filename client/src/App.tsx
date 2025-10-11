@@ -9,11 +9,17 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import CaseDetail from "@/pages/CaseDetail";
+import Patients from "@/pages/Patients";
+import Orthodontists from "@/pages/Orthodontists";
+import Cases from "@/pages/Cases";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/pacientes" component={Patients} />
+      <Route path="/ortodoncistas" component={Orthodontists} />
+      <Route path="/casos" component={Cases} />
       <Route path="/casos/:id" component={CaseDetail} />
       <Route component={NotFound} />
     </Switch>

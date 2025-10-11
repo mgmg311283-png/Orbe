@@ -5,45 +5,138 @@ import { TransactionTimeline } from "@/components/TransactionTimeline";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, DollarSign, TrendingUp, Wallet } from "lucide-react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+interface CaseDetail {
+  id: string;
+  patientId: string;
+  orthodontistId: string;
+  treatmentType: string;
+  payoutMode: "prorated" | "manual";
+  status: "open" | "settled" | "cancelled";
+  startDate: string;
+  endDate?: string;
+  patient: {
+    fullName: string;
+  };
+  orthodontist: {
+    fullName: string;
+  };
+  payments: Array<{
+    id: string;
+    date: string;
+    amount: string;
+    currency: string;
+    method: string;
+    installmentNumber?: number;
+    notes?: string;
+  }>;
+  payouts: Array<{
+    id: string;
+    date: string;
+    amount: string;
+    currency: string;
+    source: string;
+    notes?: string;
+  }>;
+  advances: Array<{
+    id: string;
+    date: string;
+    amount: string;
+    currency: string;
+    beneficiaryName: string;
+    notes?: string;
+  }>;
+  balances: {
+    patientBalance: number;
+    orthodontistBalance: number;
+    clinicAvailable: number;
+  };
+}
 
 export default function CaseDetail() {
   const [, setLocation] = useLocation();
+  const { id } = useParams();
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const { toast } = useToast();
 
-  //todo: remove mock functionality
-  const mockTransactions = [
-    {
-      id: "1",
-      date: "2025-01-15",
-      type: "payment" as const,
-      amount: 15000,
-      currency: "$",
-      description: "Pago en efectivo",
-      installmentNumber: 1
+  const { data: caseData, isLoading } = useQuery<CaseDetail>({
+    queryKey: ['/api/cases', id],
+  });
+
+  const paymentMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", `/api/payments`, data);
     },
-    {
-      id: "2",
-      date: "2025-01-10",
-      type: "payout" as const,
-      amount: 8000,
-      currency: "$",
-      description: "Pago a Dra. Florencia (prorrateo)"
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      toast({
+        title: "Cobro registrado",
+        description: "El pago del paciente ha sido registrado exitosamente",
+      });
     },
-    {
-      id: "3",
-      date: "2025-01-05",
-      type: "advance" as const,
-      amount: 25000,
-      currency: "$",
-      description: "Adelanto alineadores"
-    }
-  ];
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo registrar el cobro",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handlePaymentSubmit = (data: any) => {
-    console.log('Cobro registrado:', data);
-    //todo: remove mock functionality - add real API call here
+    if (!id) return;
+    paymentMutation.mutate({
+      caseId: id,
+      ...data,
+    });
   };
+
+  if (isLoading) {
+    return <div className="text-muted-foreground">Cargando caso...</div>;
+  }
+
+  if (!caseData) {
+    return <div className="text-muted-foreground">Caso no encontrado</div>;
+  }
+
+  const formatCurrency = (amount: number) => {
+    return Math.round(amount).toLocaleString();
+  };
+
+  // Transform data for timeline
+  const transactions = [
+    ...caseData.payments.map(p => ({
+      id: p.id,
+      date: p.date,
+      type: "payment" as const,
+      amount: parseFloat(p.amount),
+      currency: p.currency === "ARS" ? "$" : "U$S",
+      description: `Pago vía ${p.method}`,
+      installmentNumber: p.installmentNumber,
+    })),
+    ...caseData.payouts.map(p => ({
+      id: p.id,
+      date: p.date,
+      type: "payout" as const,
+      amount: parseFloat(p.amount),
+      currency: p.currency === "ARS" ? "$" : "U$S",
+      description: `Pago a ortodoncista${p.source === "prorated" ? " (prorrateo)" : ""}`,
+    })),
+    ...caseData.advances.map(a => ({
+      id: a.id,
+      date: a.date,
+      type: "advance" as const,
+      amount: parseFloat(a.amount),
+      currency: a.currency === "ARS" ? "$" : "U$S",
+      description: `Adelanto a ${a.beneficiaryName}`,
+    })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
     <div className="space-y-6">
@@ -57,12 +150,13 @@ export default function CaseDetail() {
       </Button>
 
       <CaseDetailHeader
-        patientName="Juan Pérez"
-        orthodontist="Dra. Florencia Gómez"
-        treatmentType="Alineadores Invisalign"
-        startDate="2025-01-01"
-        status="open"
-        payoutMode="prorated"
+        patientName={caseData.patient.fullName}
+        orthodontist={caseData.orthodontist.fullName}
+        treatmentType={caseData.treatmentType}
+        startDate={caseData.startDate}
+        endDate={caseData.endDate}
+        status={caseData.status}
+        payoutMode={caseData.payoutMode}
       />
 
       <div>
@@ -70,33 +164,37 @@ export default function CaseDetail() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <StatCard
             title="Saldo Paciente"
-            value="125,000"
+            value={formatCurrency(caseData.balances.patientBalance)}
             currency="$"
             icon={DollarSign}
-            variant="warning"
+            variant={caseData.balances.patientBalance > 0 ? "warning" : "success"}
             testId="stat-saldo-paciente"
           />
           <StatCard
             title="Saldo a Ortodoncista"
-            value="67,000"
+            value={formatCurrency(caseData.balances.orthodontistBalance)}
             currency="$"
             icon={TrendingUp}
-            variant="warning"
+            variant={caseData.balances.orthodontistBalance > 0 ? "warning" : "success"}
             testId="stat-saldo-ortodoncista"
           />
           <StatCard
             title="Disponible Clínica"
-            value="15,000"
+            value={formatCurrency(caseData.balances.clinicAvailable)}
             currency="$"
             icon={Wallet}
-            variant="success"
+            variant={caseData.balances.clinicAvailable > 0 ? "success" : "default"}
             testId="stat-disponible-clinica"
           />
         </div>
       </div>
 
       <div className="flex gap-3">
-        <Button onClick={() => setPaymentDialogOpen(true)} data-testid="button-register-payment">
+        <Button 
+          onClick={() => setPaymentDialogOpen(true)} 
+          data-testid="button-register-payment"
+          disabled={paymentMutation.isPending}
+        >
           Registrar Cobro
         </Button>
         <Button variant="outline" data-testid="button-pay-orthodontist">
@@ -106,15 +204,20 @@ export default function CaseDetail() {
 
       <div>
         <h2 className="text-xl font-semibold mb-4">Historial de Movimientos</h2>
-        <TransactionTimeline transactions={mockTransactions} />
+        {transactions.length > 0 ? (
+          <TransactionTimeline transactions={transactions} />
+        ) : (
+          <div className="text-center py-8 border rounded-md">
+            <p className="text-muted-foreground">No hay movimientos registrados</p>
+          </div>
+        )}
       </div>
 
       <PaymentDialog
         open={paymentDialogOpen}
         onOpenChange={setPaymentDialogOpen}
         onSubmit={handlePaymentSubmit}
-        mode="prorrateo"
-        suggestedAmount={15000}
+        mode={caseData.payoutMode === "prorated" ? "prorrateo" : "manual"}
       />
     </div>
   );
