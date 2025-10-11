@@ -13,6 +13,8 @@ import CaseDetail from "@/pages/CaseDetail";
 import Patients from "@/pages/Patients";
 import Orthodontists from "@/pages/Orthodontists";
 import Cases from "@/pages/Cases";
+import Reports from "@/pages/Reports";
+import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -30,6 +32,8 @@ function Router() {
           <Route path="/ortodoncistas" component={Orthodontists} />
           <Route path="/casos" component={Cases} />
           <Route path="/casos/:id" component={CaseDetail} />
+          <Route path="/reportes" component={Reports} />
+          <Route path="/configuracion" component={Settings} />
         </>
       )}
       <Route component={NotFound} />

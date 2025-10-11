@@ -98,6 +98,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/orthodontists/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = { ...req.body };
+      
+      // Convert boolean active to integer (0 or 1) for database
+      if (typeof data.active === 'boolean') {
+        data.active = data.active ? 1 : 0;
+      }
+      
+      const orthodontist = await storage.updateOrthodontist(id, data);
+      if (!orthodontist) {
+        return res.status(404).json({ error: "Orthodontist not found" });
+      }
+      res.json(orthodontist);
+    } catch (error) {
+      console.error("Error updating orthodontist:", error);
+      res.status(500).json({ error: "Failed to update orthodontist" });
+    }
+  });
+
   // Cases API (protected)
   app.get("/api/cases", isAuthenticated, async (req, res) => {
     try {
@@ -186,6 +207,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payments API
+  app.get("/api/payments", isAuthenticated, async (req, res) => {
+    try {
+      const payments = await storage.getPayments();
+      res.json(payments);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch payments" });
+    }
+  });
+
   app.post("/api/payments", isAuthenticated, async (req, res) => {
     try {
       console.log("Payment request body:", JSON.stringify(req.body, null, 2));
@@ -335,6 +365,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Ortho Payouts API
+  app.get("/api/ortho-payouts", isAuthenticated, async (req, res) => {
+    try {
+      const payouts = await storage.getOrthoPayouts();
+      res.json(payouts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ortho payouts" });
+    }
+  });
+
   app.post("/api/ortho-payouts", isAuthenticated, async (req, res) => {
     try {
       const data = insertOrthoPayoutSchema.parse(req.body);
@@ -350,6 +389,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Clinic Advances API
+  app.get("/api/clinic-advances", isAuthenticated, async (req, res) => {
+    try {
+      const advances = await storage.getClinicAdvances();
+      res.json(advances);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch clinic advances" });
+    }
+  });
+
   app.post("/api/clinic-advances", isAuthenticated, async (req, res) => {
     try {
       const data = insertClinicAdvanceSchema.parse(req.body);

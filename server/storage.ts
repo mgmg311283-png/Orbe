@@ -49,6 +49,7 @@ export interface IStorage {
   updateCase(id: string, caseData: Partial<InsertCase>): Promise<Case | undefined>;
 
   // Payments
+  getPayments(): Promise<Payment[]>;
   getPaymentsByCase(caseId: string): Promise<Payment[]>;
   getPayment(id: string): Promise<Payment | undefined>;
   createPayment(payment: InsertPayment): Promise<Payment>;
@@ -56,10 +57,12 @@ export interface IStorage {
   deletePayment(id: string): Promise<void>;
 
   // Ortho Payouts
+  getOrthoPayouts(): Promise<OrthoPayout[]>;
   getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]>;
   createOrthoPayout(payout: InsertOrthoPayout): Promise<OrthoPayout>;
 
   // Clinic Advances
+  getClinicAdvances(): Promise<ClinicAdvance[]>;
   getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]>;
   createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance>;
 }
@@ -151,6 +154,10 @@ export class DbStorage implements IStorage {
   }
 
   // Payments
+  async getPayments(): Promise<Payment[]> {
+    return await db.select().from(payments).orderBy(desc(payments.createdAt));
+  }
+
   async getPaymentsByCase(caseId: string): Promise<Payment[]> {
     return await db.select().from(payments).where(eq(payments.caseId, caseId)).orderBy(desc(payments.date));
   }
@@ -175,6 +182,10 @@ export class DbStorage implements IStorage {
   }
 
   // Ortho Payouts
+  async getOrthoPayouts(): Promise<OrthoPayout[]> {
+    return await db.select().from(orthoPayout).orderBy(desc(orthoPayout.createdAt));
+  }
+
   async getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]> {
     return await db.select().from(orthoPayout).where(eq(orthoPayout.caseId, caseId)).orderBy(desc(orthoPayout.date));
   }
@@ -185,6 +196,10 @@ export class DbStorage implements IStorage {
   }
 
   // Clinic Advances
+  async getClinicAdvances(): Promise<ClinicAdvance[]> {
+    return await db.select().from(clinicAdvances).orderBy(desc(clinicAdvances.createdAt));
+  }
+
   async getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]> {
     return await db.select().from(clinicAdvances).where(eq(clinicAdvances.caseId, caseId)).orderBy(desc(clinicAdvances.date));
   }
