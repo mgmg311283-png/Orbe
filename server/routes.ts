@@ -190,10 +190,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Payment request body:", JSON.stringify(req.body, null, 2));
       const data = insertPaymentSchema.parse(req.body);
+      
+      // Get case data to validate against patient budget
+      const caseData = await storage.getCase(data.caseId);
+      if (!caseData) {
+        return res.status(404).json({ error: "Caso no encontrado" });
+      }
+
+      // Calculate total already collected (in ARS)
+      const existingPayments = await storage.getPaymentsByCase(data.caseId);
+      const totalCollected = existingPayments.reduce((sum, p) => {
+        return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+      }, 0);
+
+      // Calculate new payment amount in ARS
+      const newPaymentAmount = parseFloat(data.amount) * parseFloat(data.fxRate || "1");
+      
+      // Check if total would exceed patient budget
+      const patientBudget = parseFloat(caseData.patientBudgetTotal);
+      if (totalCollected + newPaymentAmount > patientBudget) {
+        const remaining = patientBudget - totalCollected;
+        return res.status(400).json({ 
+          error: "El cobro excede el presupuesto del tratamiento",
+          message: `Presupuesto total: $${patientBudget.toLocaleString()}. Ya cobrado: $${totalCollected.toLocaleString()}. Disponible para cobrar: $${remaining.toLocaleString()}`
+        });
+      }
+
       const payment = await storage.createPayment(data);
 
       // If case is in prorated mode, calculate suggested payout
-      const caseData = await storage.getCase(data.caseId);
       if (caseData && caseData.payoutMode === "prorated") {
         const patientBudget = parseFloat(caseData.patientBudgetTotal);
         const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
@@ -227,6 +252,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       console.error("Error creating payment:", error);
       res.status(500).json({ error: "Failed to create payment" });
+    }
+  });
+
+  app.patch("/api/payments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertPaymentSchema.partial().parse(req.body);
+      
+      // Get the current payment by ID
+      const currentPayment = await storage.getPayment(id);
+      
+      if (!currentPayment) {
+        return res.status(404).json({ error: "Pago no encontrado" });
+      }
+
+      // If amount or fxRate is being updated, validate against budget
+      if (data.amount || data.fxRate) {
+        const caseData = await storage.getCase(currentPayment.caseId);
+        if (!caseData) {
+          return res.status(404).json({ error: "Caso no encontrado" });
+        }
+
+        const allPayments = await storage.getPaymentsByCase(currentPayment.caseId);
+        
+        // Calculate total excluding the current payment being edited
+        const totalOtherPayments = allPayments
+          .filter(p => p.id !== id)
+          .reduce((sum, p) => sum + (parseFloat(p.amount) * parseFloat(p.fxRate)), 0);
+
+        // Add the new/updated payment amount
+        const newAmount = data.amount ? parseFloat(String(data.amount)) : parseFloat(currentPayment.amount);
+        const newFxRate = data.fxRate ? parseFloat(String(data.fxRate)) : parseFloat(currentPayment.fxRate);
+        const updatedPaymentAmount = newAmount * newFxRate;
+
+        const newTotal = totalOtherPayments + updatedPaymentAmount;
+        const patientBudget = parseFloat(caseData.patientBudgetTotal);
+
+        if (newTotal > patientBudget) {
+          const remaining = patientBudget - totalOtherPayments;
+          return res.status(400).json({
+            error: "El cobro actualizado excede el presupuesto del tratamiento",
+            message: `Presupuesto total: $${patientBudget.toLocaleString()}. Ya cobrado (sin este pago): $${totalOtherPayments.toLocaleString()}. Disponible: $${remaining.toLocaleString()}`
+          });
+        }
+      }
+
+      const updatedPayment = await storage.updatePayment(id, data);
+      res.json(updatedPayment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      console.error("Error updating payment:", error);
+      res.status(500).json({ error: "Failed to update payment" });
+    }
+  });
+
+  app.delete("/api/payments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deletePayment(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting payment:", error);
+      res.status(500).json({ error: "Failed to delete payment" });
     }
   });
 

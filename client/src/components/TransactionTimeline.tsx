@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowDownLeft, ArrowUpRight, DollarSign } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowDownLeft, ArrowUpRight, DollarSign, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface Transaction {
@@ -15,9 +16,11 @@ interface Transaction {
 
 interface TransactionTimelineProps {
   transactions: Transaction[];
+  onEditPayment?: (id: string) => void;
+  onDeletePayment?: (id: string) => void;
 }
 
-export function TransactionTimeline({ transactions }: TransactionTimelineProps) {
+export function TransactionTimeline({ transactions, onEditPayment, onDeletePayment }: TransactionTimelineProps) {
   const typeConfig = {
     payment: {
       label: "Cobro Paciente",
@@ -64,13 +67,40 @@ export function TransactionTimeline({ transactions }: TransactionTimelineProps) 
                         {transaction.installmentNumber && ` - Cuota ${transaction.installmentNumber}`}
                       </p>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className={cn("text-lg font-semibold tabular-nums font-mono", config.color)}>
-                        {transaction.currency} {transaction.amount.toLocaleString()}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(transaction.date).toLocaleDateString('es-AR')}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <div className="text-right flex-shrink-0">
+                        <p className={cn("text-lg font-semibold tabular-nums font-mono", config.color)}>
+                          {transaction.currency} {transaction.amount.toLocaleString()}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(transaction.date).toLocaleDateString('es-AR')}
+                        </p>
+                      </div>
+                      
+                      {transaction.type === "payment" && (onEditPayment || onDeletePayment) && (
+                        <div className="flex gap-1">
+                          {onEditPayment && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => onEditPayment(transaction.id)}
+                              data-testid={`button-edit-payment-${transaction.id}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {onDeletePayment && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => onDeletePayment(transaction.id)}
+                              data-testid={`button-delete-payment-${transaction.id}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

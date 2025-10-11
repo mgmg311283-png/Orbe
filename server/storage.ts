@@ -50,7 +50,10 @@ export interface IStorage {
 
   // Payments
   getPaymentsByCase(caseId: string): Promise<Payment[]>;
+  getPayment(id: string): Promise<Payment | undefined>;
   createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: string, payment: Partial<InsertPayment>): Promise<Payment | undefined>;
+  deletePayment(id: string): Promise<void>;
 
   // Ortho Payouts
   getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]>;
@@ -152,9 +155,23 @@ export class DbStorage implements IStorage {
     return await db.select().from(payments).where(eq(payments.caseId, caseId)).orderBy(desc(payments.date));
   }
 
+  async getPayment(id: string): Promise<Payment | undefined> {
+    const result = await db.select().from(payments).where(eq(payments.id, id)).limit(1);
+    return result[0];
+  }
+
   async createPayment(payment: InsertPayment): Promise<Payment> {
     const result = await db.insert(payments).values(payment).returning();
     return result[0];
+  }
+
+  async updatePayment(id: string, payment: Partial<InsertPayment>): Promise<Payment | undefined> {
+    const result = await db.update(payments).set(payment).where(eq(payments.id, id)).returning();
+    return result[0];
+  }
+
+  async deletePayment(id: string): Promise<void> {
+    await db.delete(payments).where(eq(payments.id, id));
   }
 
   // Ortho Payouts

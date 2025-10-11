@@ -61,6 +61,7 @@ export default function CaseDetail() {
   const [, setLocation] = useLocation();
   const { id } = useParams();
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [editingPayment, setEditingPayment] = useState<string | null>(null);
   const { toast } = useToast();
 
   const { data: caseData, isLoading } = useQuery<CaseDetail>({
@@ -81,10 +82,33 @@ export default function CaseDetail() {
         description: "El pago del paciente ha sido registrado exitosamente",
       });
     },
+    onError: (error: any) => {
+      const errorMessage = error?.message || "No se pudo registrar el cobro";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (paymentId: string) => {
+      return apiRequest("DELETE", `/api/payments/${paymentId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      toast({
+        title: "Cobro eliminado",
+        description: "El pago ha sido eliminado exitosamente",
+      });
+    },
     onError: () => {
       toast({
         title: "Error",
-        description: "No se pudo registrar el cobro",
+        description: "No se pudo eliminar el cobro",
         variant: "destructive",
       });
     },
@@ -96,6 +120,17 @@ export default function CaseDetail() {
       caseId: id,
       ...data,
     });
+  };
+
+  const handleDeletePayment = (paymentId: string) => {
+    if (confirm("¿Estás seguro de que deseas eliminar este cobro?")) {
+      deleteMutation.mutate(paymentId);
+    }
+  };
+
+  const handleEditPayment = (paymentId: string) => {
+    setEditingPayment(paymentId);
+    setPaymentDialogOpen(true);
   };
 
   if (isLoading) {
@@ -206,7 +241,11 @@ export default function CaseDetail() {
       <div>
         <h2 className="text-xl font-semibold mb-4">Historial de Movimientos</h2>
         {transactions.length > 0 ? (
-          <TransactionTimeline transactions={transactions} />
+          <TransactionTimeline 
+            transactions={transactions} 
+            onEditPayment={handleEditPayment}
+            onDeletePayment={handleDeletePayment}
+          />
         ) : (
           <div className="text-center py-8 border rounded-md">
             <p className="text-muted-foreground">No hay movimientos registrados</p>
