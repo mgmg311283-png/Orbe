@@ -12,6 +12,30 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**October 11, 2025 (Session 3):**
+- **Complete Application Features**:
+  - Implemented "Pagar Ortodoncista" page with payment dialog and budget validation
+  - Implemented "Reportes" page with date filtering, KPI cards (Total Cobrado, Pagado a Ortodoncistas, Adelantos, Margen), and transaction tables
+  - Implemented "Configuración" page with user info display, FX rate configuration, and orthodontist activation/deactivation
+  
+- **Backend Enhancements**:
+  - Added GET /api/payments endpoint for global payment retrieval
+  - Added GET /api/ortho-payouts endpoint for global payout retrieval
+  - Added GET /api/clinic-advances endpoint for global advance retrieval
+  - Added PATCH /api/orthodontists/:id endpoint with boolean-to-integer conversion for active field
+  - All endpoints properly authenticated and error-handled
+
+- **Bug Fixes**:
+  - Fixed critical ARS currency bug: payments in ARS were incorrectly multiplied by fxRate
+  - Fixed date filtering bug: end date now includes full day (T23:59:59.999Z) instead of excluding transactions after midnight
+  - Fixed Zod error handling to display user-friendly validation messages across all endpoints
+  - Fixed type conversion for DECIMAL database fields (amount/fxRate must be strings)
+
+- **Testing & Quality**:
+  - End-to-end tests validate all new pages and functionality
+  - All features tested and verified working correctly
+  - Application now feature-complete and ready for production use
+
 **October 11, 2025 (Session 2):**
 - **Budget Validation System**:
   - Implemented backend validation to prevent patient payments from exceeding case budget
