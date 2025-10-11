@@ -99,6 +99,9 @@ export const payments = pgTable("payments", {
 export const insertPaymentSchema = createInsertSchema(payments).omit({
   id: true,
   date: true,
+}).extend({
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  fxRate: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
