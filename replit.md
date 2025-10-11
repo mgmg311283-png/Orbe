@@ -17,6 +17,7 @@ Preferred communication style: Simple, everyday language.
   - Implemented "Pagar Ortodoncista" page with payment dialog and budget validation
   - Implemented "Reportes" page with date filtering, KPI cards (Total Cobrado, Pagado a Ortodoncistas, Adelantos, Margen), and transaction tables
   - Implemented "Configuración" page with user info display, FX rate configuration, and orthodontist activation/deactivation
+  - Added patient name column to cases list for better identification
   
 - **Backend Enhancements**:
   - Added GET /api/payments endpoint for global payment retrieval

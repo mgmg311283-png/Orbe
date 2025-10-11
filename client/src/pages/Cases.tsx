@@ -138,6 +138,7 @@ export default function Cases() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Paciente</TableHead>
                     <TableHead>Tratamiento</TableHead>
                     <TableHead>Modo de Pago</TableHead>
                     <TableHead>Estado</TableHead>
@@ -145,31 +146,37 @@ export default function Cases() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {cases.map((caseItem) => (
-                    <TableRow key={caseItem.id}>
-                      <TableCell className="font-medium">{caseItem.treatmentType}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {payoutModeLabels[caseItem.payoutMode] || caseItem.payoutMode}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={caseItem.status === "open" ? "default" : "secondary"}>
-                          {statusLabels[caseItem.status] || caseItem.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setLocation(`/casos/${caseItem.id}`)}
-                          data-testid={`button-view-${caseItem.id}`}
-                        >
-                          Ver Detalle
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {cases.map((caseItem) => {
+                    const patient = patients?.find(p => p.id === caseItem.patientId);
+                    return (
+                      <TableRow key={caseItem.id}>
+                        <TableCell className="font-medium" data-testid={`text-patient-${caseItem.id}`}>
+                          {patient?.fullName || "Sin nombre"}
+                        </TableCell>
+                        <TableCell>{caseItem.treatmentType}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">
+                            {payoutModeLabels[caseItem.payoutMode] || caseItem.payoutMode}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={caseItem.status === "open" ? "default" : "secondary"}>
+                            {statusLabels[caseItem.status] || caseItem.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setLocation(`/casos/${caseItem.id}`)}
+                            data-testid={`button-view-${caseItem.id}`}
+                          >
+                            Ver Detalle
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
