@@ -315,7 +315,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(updatedPayment);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors });
+        const message = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return res.status(400).json({ error: `Error de validación: ${message}` });
       }
       console.error("Error updating payment:", error);
       res.status(500).json({ error: "Failed to update payment" });
@@ -341,7 +342,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(payout);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors });
+        const message = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return res.status(400).json({ error: `Error de validación: ${message}` });
       }
       res.status(500).json({ error: "Failed to create payout" });
     }
@@ -355,7 +357,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(advance);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors });
+        const message = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return res.status(400).json({ error: `Error de validación: ${message}` });
       }
       res.status(500).json({ error: "Failed to create advance" });
     }

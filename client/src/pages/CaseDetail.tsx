@@ -3,6 +3,7 @@ import { CaseDetailHeader } from "@/components/CaseDetailHeader";
 import { StatCard } from "@/components/StatCard";
 import { TransactionTimeline } from "@/components/TransactionTimeline";
 import { PaymentDialog } from "@/components/PaymentDialog";
+import { OrthoPayoutDialog } from "@/components/OrthoPayoutDialog";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, DollarSign, TrendingUp, Wallet } from "lucide-react";
 import { useLocation, useParams } from "wouter";
@@ -61,6 +62,7 @@ export default function CaseDetail() {
   const [, setLocation] = useLocation();
   const { id } = useParams();
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [orthoPayoutDialogOpen, setOrthoPayoutDialogOpen] = useState(false);
   const [editingPayment, setEditingPayment] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -114,9 +116,41 @@ export default function CaseDetail() {
     },
   });
 
+  const orthoPayoutMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest("POST", `/api/ortho-payouts`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      setOrthoPayoutDialogOpen(false);
+      toast({
+        title: "Pago registrado",
+        description: "El pago al ortodoncista ha sido registrado exitosamente",
+      });
+    },
+    onError: (error: any) => {
+      const errorMessage = error?.message || "No se pudo registrar el pago";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handlePaymentSubmit = (data: any) => {
     if (!id) return;
     paymentMutation.mutate({
+      caseId: id,
+      ...data,
+    });
+  };
+
+  const handleOrthoPayoutSubmit = (data: any) => {
+    if (!id) return;
+    orthoPayoutMutation.mutate({
       caseId: id,
       ...data,
     });
@@ -233,7 +267,12 @@ export default function CaseDetail() {
         >
           Registrar Cobro
         </Button>
-        <Button variant="outline" data-testid="button-pay-orthodontist">
+        <Button 
+          variant="outline" 
+          onClick={() => setOrthoPayoutDialogOpen(true)}
+          data-testid="button-pay-orthodontist"
+          disabled={orthoPayoutMutation.isPending}
+        >
           Pagar Ortodoncista
         </Button>
       </div>
@@ -259,6 +298,14 @@ export default function CaseDetail() {
         onSubmit={handlePaymentSubmit}
         mode={caseData.payoutMode === "prorated" ? "prorrateo" : "manual"}
         isPending={paymentMutation.isPending}
+      />
+
+      <OrthoPayoutDialog
+        open={orthoPayoutDialogOpen}
+        onOpenChange={setOrthoPayoutDialogOpen}
+        onSubmit={handleOrthoPayoutSubmit}
+        suggestedAmount={caseData.payoutMode === "prorated" ? caseData.balances.orthodontistBalance : null}
+        isPending={orthoPayoutMutation.isPending}
       />
     </div>
   );
