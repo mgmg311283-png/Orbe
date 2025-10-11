@@ -1,0 +1,140 @@
+# Orthodontic Patient Management System
+
+## Overview
+
+This is a web application for managing orthodontic patient accounts, specifically designed to track budgets, payments, orthodontist payouts, and clinic advances for dental practices. The system replaces Excel-based tracking with a structured database solution that supports multi-currency operations (ARS and USD) and provides automated financial calculations.
+
+The application enables clinics to manage patient treatment cases with two payout modes: prorated (automatic calculation based on collected payments) or manual (independent payout amounts). It includes comprehensive financial tracking, KPI dashboards, and reporting capabilities for practice management.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## Recent Changes
+
+**October 11, 2025:**
+- Implemented complete Replit Auth authentication system
+  - Migrated database from username/password to Replit Auth schema
+  - Created sessions table for secure session management
+  - Updated users table with Replit Auth fields (email, firstName, lastName, profileImageUrl)
+  - Protected all API routes with authentication middleware
+  - Created landing page for unauthenticated users
+  - Added login/logout functionality
+  - Fixed cookie security settings to work in both dev and production environments
+- Connected frontend to backend with real database integration
+  - Dashboard now displays live financial statistics and case data
+  - Patient, orthodontist, and case management pages fully functional
+  - Payment recording system with proration calculations working
+- Completed core application features ready for use
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System:**
+- React 18 with TypeScript for type safety
+- Vite as the build tool and development server
+- Wouter for lightweight client-side routing (no React Router)
+- TanStack Query (React Query) for server state management and API data fetching
+
+**UI Component System:**
+- Shadcn/ui design system with Radix UI primitives
+- Tailwind CSS for styling with custom design tokens
+- Custom color palette focused on clinical/medical aesthetic (teal primary color at HSL 193 75% 45%)
+- Dark mode support with theme toggle
+- Design follows "New York" style variant from Shadcn
+
+**State Management:**
+- React Query for all server state (patients, cases, payments, orthodontists)
+- Local React state for UI interactions and form management
+- Session-based authentication state via Replit Auth
+
+**Key UI Patterns:**
+- Dashboard with financial KPI cards (total collected, paid to orthodontist, margin)
+- Data tables with filtering and sorting capabilities
+- Modal dialogs for CRUD operations (create patients, cases, payments)
+- Timeline view for transaction history
+- Responsive sidebar navigation
+
+### Backend Architecture
+
+**Server Framework:**
+- Express.js with TypeScript
+- Custom middleware for request logging and error handling
+- Session-based authentication using Replit Auth (OpenID Connect)
+
+**API Design:**
+- RESTful endpoints under `/api` prefix
+- Protected routes requiring authentication
+- Resource-based routing: `/api/patients`, `/api/cases`, `/api/payments`, etc.
+- JSON request/response format
+
+**Authentication & Authorization:**
+- Replit Auth integration using OpenID client and Passport strategy
+- Session storage in PostgreSQL via connect-pg-simple
+- User data persisted in database with profile information
+- Secure cookie configuration (httpOnly, secure in production)
+
+**Business Logic:**
+- Storage layer abstraction (`storage.ts`) for database operations
+- Case management with two payout modes:
+  - Prorated: Automatic orthodontist payment calculation based on collected amounts
+  - Manual: Independent payout tracking
+- Multi-currency support with exchange rate tracking per transaction
+- Balance calculations for patients, orthodontists, and clinic
+
+### Data Storage
+
+**Database:**
+- PostgreSQL as primary database (configured via DATABASE_URL)
+- Neon serverless driver for PostgreSQL connections with WebSocket support
+- Drizzle ORM for type-safe database operations
+
+**Schema Design:**
+- `users`: Replit Auth user profiles (id, email, firstName, lastName, profileImageUrl)
+- `sessions`: Express session storage for authentication
+- `patients`: Patient records (fullName, dni, email, phone, status, notes)
+- `orthodontists`: Orthodontist profiles (fullName, cuit, email, phone, active status)
+- `cases`: Treatment cases linking patients and orthodontists (treatmentType, budgets, payoutMode, status, dates)
+- `payments`: Patient payment records (amount, currency, installmentNumber, fxRate, method)
+- `orthoPayout`: Payments to orthodontists (amount, currency, source, fxRate)
+- `clinicAdvances`: Clinic advances to providers (amount, currency, beneficiary, purpose)
+
+**Data Patterns:**
+- UUID primary keys using `gen_random_uuid()`
+- Timestamp tracking (createdAt, updatedAt) on all tables
+- Soft deletion via status fields where applicable
+- Foreign key relationships maintained through Drizzle schema
+- Zod validation schemas derived from Drizzle schemas
+
+### External Dependencies
+
+**Third-Party Services:**
+- **Replit Auth**: OpenID Connect authentication provider for user login
+  - Issuer URL: configurable via REPLIT_DOMAINS and ISSUER_URL env vars
+  - Provides user profile data (email, name, avatar)
+  
+- **Neon Database**: Serverless PostgreSQL hosting
+  - Connection via DATABASE_URL environment variable
+  - WebSocket support for serverless environments
+
+**Key NPM Packages:**
+- `@neondatabase/serverless`: PostgreSQL client for Neon
+- `drizzle-orm`: TypeScript ORM with schema definition
+- `drizzle-zod`: Validation schema generation from Drizzle schemas
+- `openid-client`: OpenID Connect authentication
+- `passport`: Authentication middleware
+- `express-session` + `connect-pg-simple`: Session management
+- `@tanstack/react-query`: Data fetching and caching
+- `@radix-ui/*`: Accessible UI component primitives
+- `tailwindcss`: Utility-first CSS framework
+- `wouter`: Minimalist routing for React
+- `zod`: TypeScript-first schema validation
+
+**Development Tools:**
+- `tsx`: TypeScript execution for development server
+- `esbuild`: Production build bundler for server code
+- Vite plugins for Replit integration (cartographer, dev banner, error overlay)
+
+**Font Resources:**
+- Google Fonts: Inter (primary UI font), JetBrains Mono (monospace for financial data)
