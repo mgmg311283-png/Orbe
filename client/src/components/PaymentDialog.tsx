@@ -12,9 +12,10 @@ interface PaymentDialogProps {
   onSubmit: (data: any) => void;
   mode: "prorrateo" | "manual";
   suggestedAmount?: number;
+  isPending?: boolean;
 }
 
-export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmount }: PaymentDialogProps) {
+export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmount, isPending }: PaymentDialogProps) {
   const [currency, setCurrency] = useState<"ARS" | "USD">("ARS");
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
   const [fxRate, setFxRate] = useState("1200");
@@ -22,8 +23,18 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ currency, amount: parseFloat(amount), fxRate: parseFloat(fxRate), method });
-    onOpenChange(false);
+    
+    // Validar que el método de pago esté seleccionado
+    if (!method) {
+      return;
+    }
+    
+    onSubmit({ 
+      currency, 
+      amount: parseFloat(amount), 
+      fxRate: parseFloat(fxRate), 
+      method 
+    });
   };
 
   return (
@@ -99,11 +110,11 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
           </div>
 
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel" disabled={isPending}>
               Cancelar
             </Button>
-            <Button type="submit" data-testid="button-submit-payment">
-              Registrar Cobro
+            <Button type="submit" data-testid="button-submit-payment" disabled={isPending}>
+              {isPending ? "Guardando..." : "Registrar Cobro"}
             </Button>
           </div>
         </form>

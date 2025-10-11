@@ -75,6 +75,7 @@ export default function CaseDetail() {
       queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      setPaymentDialogOpen(false);
       toast({
         title: "Cobro registrado",
         description: "El pago del paciente ha sido registrado exitosamente",
@@ -218,6 +219,7 @@ export default function CaseDetail() {
         onOpenChange={setPaymentDialogOpen}
         onSubmit={handlePaymentSubmit}
         mode={caseData.payoutMode === "prorated" ? "prorrateo" : "manual"}
+        isPending={paymentMutation.isPending}
       />
     </div>
   );
