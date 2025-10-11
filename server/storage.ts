@@ -1,38 +1,177 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { 
+  type User, 
+  type InsertUser,
+  type Patient,
+  type InsertPatient,
+  type Orthodontist,
+  type InsertOrthodontist,
+  type Case,
+  type InsertCase,
+  type Payment,
+  type InsertPayment,
+  type OrthoPayout,
+  type InsertOrthoPayout,
+  type ClinicAdvance,
+  type InsertClinicAdvance,
+  users,
+  patients,
+  orthodontists,
+  cases,
+  payments,
+  orthoPayout,
+  clinicAdvances,
+} from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
+  // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  // Patients
+  getPatients(): Promise<Patient[]>;
+  getPatient(id: string): Promise<Patient | undefined>;
+  createPatient(patient: InsertPatient): Promise<Patient>;
+  updatePatient(id: string, patient: Partial<InsertPatient>): Promise<Patient | undefined>;
+
+  // Orthodontists
+  getOrthodontists(): Promise<Orthodontist[]>;
+  getOrthodontist(id: string): Promise<Orthodontist | undefined>;
+  createOrthodontist(orthodontist: InsertOrthodontist): Promise<Orthodontist>;
+  updateOrthodontist(id: string, orthodontist: Partial<InsertOrthodontist>): Promise<Orthodontist | undefined>;
+
+  // Cases
+  getCases(): Promise<Case[]>;
+  getCase(id: string): Promise<Case | undefined>;
+  getCasesByPatient(patientId: string): Promise<Case[]>;
+  createCase(caseData: InsertCase): Promise<Case>;
+  updateCase(id: string, caseData: Partial<InsertCase>): Promise<Case | undefined>;
+
+  // Payments
+  getPaymentsByCase(caseId: string): Promise<Payment[]>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+
+  // Ortho Payouts
+  getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]>;
+  createOrthoPayout(payout: InsertOrthoPayout): Promise<OrthoPayout>;
+
+  // Clinic Advances
+  getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]>;
+  createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DbStorage implements IStorage {
+  // Users
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const result = await db.insert(users).values(user).returning();
+    return result[0];
+  }
+
+  // Patients
+  async getPatients(): Promise<Patient[]> {
+    return await db.select().from(patients).orderBy(desc(patients.fullName));
+  }
+
+  async getPatient(id: string): Promise<Patient | undefined> {
+    const result = await db.select().from(patients).where(eq(patients.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createPatient(patient: InsertPatient): Promise<Patient> {
+    const result = await db.insert(patients).values(patient).returning();
+    return result[0];
+  }
+
+  async updatePatient(id: string, patient: Partial<InsertPatient>): Promise<Patient | undefined> {
+    const result = await db.update(patients).set(patient).where(eq(patients.id, id)).returning();
+    return result[0];
+  }
+
+  // Orthodontists
+  async getOrthodontists(): Promise<Orthodontist[]> {
+    return await db.select().from(orthodontists).orderBy(desc(orthodontists.fullName));
+  }
+
+  async getOrthodontist(id: string): Promise<Orthodontist | undefined> {
+    const result = await db.select().from(orthodontists).where(eq(orthodontists.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createOrthodontist(orthodontist: InsertOrthodontist): Promise<Orthodontist> {
+    const result = await db.insert(orthodontists).values(orthodontist).returning();
+    return result[0];
+  }
+
+  async updateOrthodontist(id: string, orthodontist: Partial<InsertOrthodontist>): Promise<Orthodontist | undefined> {
+    const result = await db.update(orthodontists).set(orthodontist).where(eq(orthodontists.id, id)).returning();
+    return result[0];
+  }
+
+  // Cases
+  async getCases(): Promise<Case[]> {
+    return await db.select().from(cases).orderBy(desc(cases.startDate));
+  }
+
+  async getCase(id: string): Promise<Case | undefined> {
+    const result = await db.select().from(cases).where(eq(cases.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getCasesByPatient(patientId: string): Promise<Case[]> {
+    return await db.select().from(cases).where(eq(cases.patientId, patientId));
+  }
+
+  async createCase(caseData: InsertCase): Promise<Case> {
+    const result = await db.insert(cases).values(caseData).returning();
+    return result[0];
+  }
+
+  async updateCase(id: string, caseData: Partial<InsertCase>): Promise<Case | undefined> {
+    const result = await db.update(cases).set(caseData).where(eq(cases.id, id)).returning();
+    return result[0];
+  }
+
+  // Payments
+  async getPaymentsByCase(caseId: string): Promise<Payment[]> {
+    return await db.select().from(payments).where(eq(payments.caseId, caseId)).orderBy(desc(payments.date));
+  }
+
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const result = await db.insert(payments).values(payment).returning();
+    return result[0];
+  }
+
+  // Ortho Payouts
+  async getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]> {
+    return await db.select().from(orthoPayout).where(eq(orthoPayout.caseId, caseId)).orderBy(desc(orthoPayout.date));
+  }
+
+  async createOrthoPayout(payout: InsertOrthoPayout): Promise<OrthoPayout> {
+    const result = await db.insert(orthoPayout).values(payout).returning();
+    return result[0];
+  }
+
+  // Clinic Advances
+  async getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]> {
+    return await db.select().from(clinicAdvances).where(eq(clinicAdvances.caseId, caseId)).orderBy(desc(clinicAdvances.date));
+  }
+
+  async createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance> {
+    const result = await db.insert(clinicAdvances).values(advance).returning();
+    return result[0];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();

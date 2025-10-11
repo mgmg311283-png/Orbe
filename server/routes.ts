@@ -1,13 +1,331 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { 
+  insertPatientSchema, 
+  insertOrthodontistSchema,
+  insertCaseSchema,
+  insertPaymentSchema,
+  insertOrthoPayoutSchema,
+  insertClinicAdvanceSchema,
+} from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Patients API
+  app.get("/api/patients", async (req, res) => {
+    try {
+      const patients = await storage.getPatients();
+      res.json(patients);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch patients" });
+    }
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/patients/:id", async (req, res) => {
+    try {
+      const patient = await storage.getPatient(req.params.id);
+      if (!patient) {
+        return res.status(404).json({ error: "Patient not found" });
+      }
+      res.json(patient);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch patient" });
+    }
+  });
+
+  app.post("/api/patients", async (req, res) => {
+    try {
+      const data = insertPatientSchema.parse(req.body);
+      const patient = await storage.createPatient(data);
+      res.status(201).json(patient);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create patient" });
+    }
+  });
+
+  // Orthodontists API
+  app.get("/api/orthodontists", async (req, res) => {
+    try {
+      const orthodontists = await storage.getOrthodontists();
+      res.json(orthodontists);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch orthodontists" });
+    }
+  });
+
+  app.get("/api/orthodontists/:id", async (req, res) => {
+    try {
+      const orthodontist = await storage.getOrthodontist(req.params.id);
+      if (!orthodontist) {
+        return res.status(404).json({ error: "Orthodontist not found" });
+      }
+      res.json(orthodontist);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch orthodontist" });
+    }
+  });
+
+  app.post("/api/orthodontists", async (req, res) => {
+    try {
+      const data = insertOrthodontistSchema.parse(req.body);
+      const orthodontist = await storage.createOrthodontist(data);
+      res.status(201).json(orthodontist);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create orthodontist" });
+    }
+  });
+
+  // Cases API
+  app.get("/api/cases", async (req, res) => {
+    try {
+      const cases = await storage.getCases();
+      res.json(cases);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch cases" });
+    }
+  });
+
+  app.get("/api/cases/:id", async (req, res) => {
+    try {
+      const caseData = await storage.getCase(req.params.id);
+      if (!caseData) {
+        return res.status(404).json({ error: "Case not found" });
+      }
+
+      // Get all related data
+      const [patient, orthodontist, paymentsData, payoutsData, advancesData] = await Promise.all([
+        storage.getPatient(caseData.patientId),
+        storage.getOrthodontist(caseData.orthodontistId),
+        storage.getPaymentsByCase(caseData.id),
+        storage.getOrthoPayoutsByCase(caseData.id),
+        storage.getClinicAdvancesByCase(caseData.id),
+      ]);
+
+      // Calculate balances
+      const patientBudget = parseFloat(caseData.patientBudgetTotal);
+      const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
+
+      const totalCollected = paymentsData.reduce((sum, p) => {
+        const amount = parseFloat(p.amount);
+        const fxRate = parseFloat(p.fxRate);
+        return sum + (amount * fxRate);
+      }, 0);
+
+      const totalPaidToOrtho = payoutsData.reduce((sum, p) => {
+        const amount = parseFloat(p.amount);
+        const fxRate = parseFloat(p.fxRate);
+        return sum + (amount * fxRate);
+      }, 0);
+
+      const totalAdvances = advancesData.reduce((sum, a) => {
+        const amount = parseFloat(a.amount);
+        const fxRate = parseFloat(a.fxRate);
+        return sum + (amount * fxRate);
+      }, 0);
+
+      const patientBalance = patientBudget - totalCollected;
+      const orthodontistBalance = orthoBudget - totalPaidToOrtho;
+      const clinicAvailable = totalCollected - totalPaidToOrtho - totalAdvances;
+
+      res.json({
+        ...caseData,
+        patient,
+        orthodontist,
+        payments: paymentsData,
+        payouts: payoutsData,
+        advances: advancesData,
+        balances: {
+          patientBalance,
+          orthodontistBalance,
+          clinicAvailable,
+          totalCollected,
+          totalPaidToOrtho,
+          totalAdvances,
+        },
+      });
+    } catch (error) {
+      console.error("Error fetching case:", error);
+      res.status(500).json({ error: "Failed to fetch case" });
+    }
+  });
+
+  app.post("/api/cases", async (req, res) => {
+    try {
+      const data = insertCaseSchema.parse(req.body);
+      const caseData = await storage.createCase(data);
+      res.status(201).json(caseData);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create case" });
+    }
+  });
+
+  // Payments API
+  app.post("/api/payments", async (req, res) => {
+    try {
+      const data = insertPaymentSchema.parse(req.body);
+      const payment = await storage.createPayment(data);
+
+      // If case is in prorated mode, calculate suggested payout
+      const caseData = await storage.getCase(data.caseId);
+      if (caseData && caseData.payoutMode === "prorated") {
+        const patientBudget = parseFloat(caseData.patientBudgetTotal);
+        const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
+        const paymentAmount = parseFloat(data.amount) * parseFloat(data.fxRate || "1");
+        
+        const proportion = paymentAmount / patientBudget;
+        const suggestedPayoutAmount = orthoBudget * proportion;
+
+        // Get total payouts so far to check if we exceed budget
+        const existingPayouts = await storage.getOrthoPayoutsByCase(data.caseId);
+        const totalPaid = existingPayouts.reduce((sum, p) => {
+          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+        }, 0);
+
+        const remainingBudget = orthoBudget - totalPaid;
+        const cappedAmount = Math.min(suggestedPayoutAmount, remainingBudget);
+
+        return res.status(201).json({
+          payment,
+          suggestedPayout: cappedAmount > 0 ? {
+            amount: cappedAmount,
+            currency: caseData.orthoBudgetCurrency,
+          } : null,
+        });
+      }
+
+      res.status(201).json({ payment });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      console.error("Error creating payment:", error);
+      res.status(500).json({ error: "Failed to create payment" });
+    }
+  });
+
+  // Ortho Payouts API
+  app.post("/api/ortho-payouts", async (req, res) => {
+    try {
+      const data = insertOrthoPayoutSchema.parse(req.body);
+      const payout = await storage.createOrthoPayout(data);
+      res.status(201).json(payout);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create payout" });
+    }
+  });
+
+  // Clinic Advances API
+  app.post("/api/clinic-advances", async (req, res) => {
+    try {
+      const data = insertClinicAdvanceSchema.parse(req.body);
+      const advance = await storage.createClinicAdvance(data);
+      res.status(201).json(advance);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to create advance" });
+    }
+  });
+
+  // Dashboard stats
+  app.get("/api/dashboard/stats", async (req, res) => {
+    try {
+      const cases = await storage.getCases();
+      
+      let totalCollected = 0;
+      let totalPaidToOrtho = 0;
+      let totalAdvances = 0;
+
+      for (const caseData of cases) {
+        const [paymentsData, payoutsData, advancesData] = await Promise.all([
+          storage.getPaymentsByCase(caseData.id),
+          storage.getOrthoPayoutsByCase(caseData.id),
+          storage.getClinicAdvancesByCase(caseData.id),
+        ]);
+
+        totalCollected += paymentsData.reduce((sum, p) => {
+          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+        }, 0);
+
+        totalPaidToOrtho += payoutsData.reduce((sum, p) => {
+          return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+        }, 0);
+
+        totalAdvances += advancesData.reduce((sum, a) => {
+          return sum + (parseFloat(a.amount) * parseFloat(a.fxRate));
+        }, 0);
+      }
+
+      const marginBruto = totalCollected - totalPaidToOrtho - totalAdvances;
+
+      res.json({
+        totalCollected,
+        totalPaidToOrtho,
+        totalAdvances,
+        marginBruto,
+      });
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ error: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Cases with patient info for dashboard table
+  app.get("/api/dashboard/cases", async (req, res) => {
+    try {
+      const cases = await storage.getCases();
+      
+      const casesWithDetails = await Promise.all(
+        cases.map(async (caseData) => {
+          const [patient, paymentsData, payoutsData] = await Promise.all([
+            storage.getPatient(caseData.patientId),
+            storage.getPaymentsByCase(caseData.id),
+            storage.getOrthoPayoutsByCase(caseData.id),
+          ]);
+
+          const patientBudget = parseFloat(caseData.patientBudgetTotal);
+          const orthoBudget = parseFloat(caseData.orthoBudgetTotal);
+
+          const totalCollected = paymentsData.reduce((sum, p) => {
+            return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+          }, 0);
+
+          const totalPaidToOrtho = payoutsData.reduce((sum, p) => {
+            return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+          }, 0);
+
+          return {
+            id: caseData.id,
+            fullName: patient?.fullName || "Unknown",
+            dni: patient?.dni || "",
+            treatment: caseData.treatmentType,
+            patientBalance: patientBudget - totalCollected,
+            orthodontistBalance: orthoBudget - totalPaidToOrtho,
+            status: caseData.status,
+          };
+        })
+      );
+
+      res.json(casesWithDetails);
+    } catch (error) {
+      console.error("Error fetching dashboard cases:", error);
+      res.status(500).json({ error: "Failed to fetch dashboard cases" });
+    }
+  });
 
   const httpServer = createServer(app);
 
