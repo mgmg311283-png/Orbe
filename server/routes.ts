@@ -200,11 +200,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate total already collected (in ARS)
       const existingPayments = await storage.getPaymentsByCase(data.caseId);
       const totalCollected = existingPayments.reduce((sum, p) => {
-        return sum + (parseFloat(p.amount) * parseFloat(p.fxRate));
+        const amount = parseFloat(p.amount);
+        // Only multiply by fxRate if currency is USD
+        return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
       }, 0);
 
       // Calculate new payment amount in ARS
-      const newPaymentAmount = parseFloat(data.amount) * parseFloat(data.fxRate || "1");
+      const amount = parseFloat(data.amount);
+      const newPaymentAmount = data.currency === 'USD' ? amount * parseFloat(data.fxRate || "1") : amount;
       
       // Check if total would exceed patient budget
       const patientBudget = parseFloat(caseData.patientBudgetTotal);
@@ -279,12 +282,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Calculate total excluding the current payment being edited
         const totalOtherPayments = allPayments
           .filter(p => p.id !== id)
-          .reduce((sum, p) => sum + (parseFloat(p.amount) * parseFloat(p.fxRate)), 0);
+          .reduce((sum, p) => {
+            const amount = parseFloat(p.amount);
+            // Only multiply by fxRate if currency is USD
+            return sum + (p.currency === 'USD' ? amount * parseFloat(p.fxRate) : amount);
+          }, 0);
 
         // Add the new/updated payment amount
         const newAmount = data.amount ? parseFloat(String(data.amount)) : parseFloat(currentPayment.amount);
+        const newCurrency = data.currency || currentPayment.currency;
         const newFxRate = data.fxRate ? parseFloat(String(data.fxRate)) : parseFloat(currentPayment.fxRate);
-        const updatedPaymentAmount = newAmount * newFxRate;
+        const updatedPaymentAmount = newCurrency === 'USD' ? newAmount * newFxRate : newAmount;
 
         const newTotal = totalOtherPayments + updatedPaymentAmount;
         const patientBudget = parseFloat(caseData.patientBudgetTotal);
