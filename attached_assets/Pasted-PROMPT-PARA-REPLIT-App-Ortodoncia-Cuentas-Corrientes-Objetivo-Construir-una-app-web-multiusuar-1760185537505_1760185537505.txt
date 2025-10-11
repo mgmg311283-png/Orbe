@@ -1,0 +1,370 @@
+PROMPT PARA REPLIT — App “Ortodoncia Cuentas Corrientes”
+
+Objetivo:
+Construir una app web multiusuario para llevar cuentas corrientes de pacientes derivados a ortodoncia. Reemplaza el Excel “Pacientes derivados para Ortodoncia 2025 actual.xlsx” manteniendo los mismos conceptos y columnas. La app debe:
+
+Registrar presupuestos, pagos del paciente en cuotas, pagos/adelantos a la ortodoncista, y adelantos de la clínica a proveedores (p.ej. alineadores).
+
+Calcular automáticamente saldos: del paciente, del consultorio y de la ortodoncista.
+
+Permitir dos modos por caso:
+
+Prorrateo: pagar a la ortodoncista proporcional a cada cuota cobrada.
+
+Pago/adelanto manual: liquidar a la ortodoncista en montos manuales independientes de las cobranzas.
+
+Soportar ARS y USD con tipo de cambio por operación.
+
+Importar el Excel existente: una hoja por paciente, filas con fechas, conceptos, cuotas y pagos.
+
+Generar reportes de caja y KPIs.
+
+Stack solicitado
+
+Backend: Python + FastAPI, ORM SQLModel o SQLAlchemy, DB SQLite (desarrollo) y compatible con PostgreSQL (producción).
+
+Frontend: React + Vite con TypeScript. UI simple con tabla filtrable/ordenable, formularios y dashboards.
+
+Auth: email+password (JWT), 3 roles: Admin, Recepción, Contabilidad, Profesional.
+
+Tests: Pytest para reglas contables críticas.
+
+Seeds: usuario admin por defecto.
+
+Dockerfile.
+
+Modelo de datos (tablas)
+
+Crear migraciones y llaves foráneas. Campos created_at, updated_at en todas.
+
+patients
+
+id (PK)
+
+full_name, dni, email, phone
+
+status: active|finished|paused
+
+notes
+
+orthodontists
+
+id (PK)
+
+full_name, cuit, email, phone
+
+active: bool
+
+cases (un tratamiento por paciente para ortodoncia; si hay más de uno, múltiples “case”)
+
+id (PK)
+
+patient_id (FK), orthodontist_id (FK)
+
+treatment_type (texto, tomar del Excel p/ej “alineadores”, “brackets”)
+
+patient_budget_total (monto y moneda) → presupuesto final al paciente
+
+ortho_budget_total (monto y moneda) → honorarios pactados con la ortodoncista
+
+clinic_markup_fixed (monto y moneda) o clinic_markup_pct (num) → margen si aplica
+
+payout_mode: prorated | manual
+
+start_date, end_date (opcional)
+
+status: open|settled|cancelled
+
+payments (cobranzas del paciente)
+
+id (PK)
+
+case_id (FK)
+
+date
+
+amount, currency (ARS|USD)
+
+fx_rate (si currency != moneda base del caso)
+
+method (efectivo, transf, tarjeta, etc.)
+
+installment_number (opcional)
+
+notes
+
+ortho_payouts (pagos a la ortodoncista, manuales o generados por prorrateo)
+
+id (PK)
+
+case_id (FK)
+
+date
+
+amount, currency, fx_rate
+
+source: prorated | manual
+
+notes
+
+clinic_advances (adelantos de la clínica a terceros: p.ej. alineadores o al propio profesional)
+
+id (PK)
+
+case_id (FK)
+
+date
+
+beneficiary_type: supplier|orthodontist
+
+beneficiary_name (p.ej. “Alineadores X”)
+
+amount, currency, fx_rate
+
+notes
+
+adjustments (ajustes contables puntuales)
+
+id (PK)
+
+case_id (FK)
+
+date
+
+direction: debit|credit
+
+amount, currency, fx_rate
+
+reason
+
+fx_rates (opcional, cache por día)
+
+id (PK)
+
+date, buy, sell, source
+
+audit_log
+
+id (PK), actor_user_id, action, entity, entity_id, before_json, after_json, at
+
+Lógica contable y fórmulas
+
+Definir moneda base por case (default ARS). Convertir toda operación a base con fx_rate de la operación.
+
+Para cada case:
+
+Cobrado al paciente (base) = Σ payments.converted_amount
+
+Honorarios ortodoncista (base) = ortho_budget_total.converted
+
+Pagos a ortodoncista (base) = Σ ortho_payouts.converted_amount
+
+Adelantos clínica (base) = Σ clinic_advances.converted_amount
+
+Ajustes netos (base) = Σ adjustments.sign * converted_amount
+
+Saldos:
+
+Saldo paciente = patient_budget_total.converted − Cobrado al paciente
+
+Saldo a ortodoncista = ortho_budget_total.converted − Pagos a ortodoncista
+
+Margen bruto acumulado clínica = Cobrado al paciente − Pagos a ortodoncista − Adelantos clínica ± Ajustes netos
+
+Disponible para clínica hoy = Cobrado al paciente − Pagos a ortodoncista − Adelantos clínica (si los adelantos deben recuperarse del flujo del caso)
+
+Reglas por payout_mode
+
+prorated: cada vez que entra un payment, calcular proporción payment / patient_budget_total y generar un ortho_payout sugerido = proporción * ortho_budget_total. Permitir redondeo y tope para no exceder ortho_budget_total. Confirmable por usuario antes de emitir.
+
+manual: ortho_payout solo por carga manual. Validar que el total no supere ortho_budget_total salvo que el rol Admin lo autorice.
+
+Casos especiales
+
+Alineadores ya no en cuotas: registrar como clinic_advances al proveedor por el total. Luego, a medida que el paciente paga, el tablero muestra cuánto del adelanto ya se “recuperó” y el saldo pendiente.
+
+Adelantos a la ortodoncista: cargar en clinic_advances con beneficiary_type=orthodontist; no impacta el “ortho_budget_total” pero sí el flujo y el “Disponible para clínica hoy”.
+
+Reembolsos/nota de crédito: usar adjustments con signo negativo sobre el rubro que corresponda.
+
+Importación del Excel
+
+Cada hoja corresponde a un paciente o a un caso. Detectar encabezados automáticamente.
+
+Mapear columnas típicas: Fecha, Costo total, Saldo paciente, Tipo de tratamiento, Pago a Flor, N° cuota, Observaciones, etc.
+
+Estrategia:
+
+Crear patient si no existe.
+
+Crear case con treatment_type, patient_budget_total, ortho_budget_total si está disponible, o deducir: ortho_budget_total = Σ “Pagos a Flor” de la hoja.
+
+Por cada fila:
+
+Si la fila es un cobro del paciente → payments.
+
+Si es pago a ortodoncista → ortho_payouts con source=manual.
+
+Si es pago a proveedor/adelanto → clinic_advances.
+
+Si es ajuste → adjustments.
+
+Mostrar un “wizard” de importación con previsualización y mapeo de columnas a entidades. Permitir deshacer (transacción).
+
+Frontend — Páginas y componentes
+
+Tablero
+
+Filtros: estado del caso, ortodoncista, tratamiento, moneda.
+
+Cards KPI:
+
+Cobrado total hoy/mes
+
+Pagado a ortodoncista hoy/mes
+
+Adelantos pendientes
+
+Margen bruto por período
+
+Top 10 casos por saldo paciente y por saldo a ortodoncista
+
+Pacientes
+
+Lista con búsqueda y filtros.
+
+Detalle paciente: lista de cases.
+
+Caso (detalle)
+
+Encabezado: paciente, ortodoncista, tratamiento, presupuestos, modo de pago (payout_mode).
+
+Tres widgets de saldo: Saldo paciente, Saldo a ortodoncista, Disponible clínica.
+
+Timeline de movimientos: payments, ortho_payouts, clinic_advances, adjustments.
+
+Botón “Registrar cobro” y “Pagar ortodoncista”.
+
+En payout_mode=prorated: al cargar un payment, mostrar sugerencia de ortho_payout con monto y permitir confirmar/editar.
+
+Exportar PDF/CSV del caso.
+
+Cargas
+
+Formularios rápidos para cobros, pagos a ortod., adelantos, ajustes.
+
+Importar Excel
+
+Subir archivo → previsualizar → mapear columnas → importar.
+
+Reportes
+
+Por período y ortodoncista: total cobrado, pagado a ortod., margen.
+
+Por tratamiento: rentabilidad.
+
+Cuentas por cobrar y por pagar.
+
+Validaciones y permisos
+
+Recepción: crear pacientes, registrar cobros.
+
+Contabilidad: importar Excel, registrar pagos a ortod., adelantos, ajustes.
+
+Admin: todo, incl. override de topes.
+
+No permitir pagar a ortodoncista más del ortho_budget_total salvo Admin.
+
+No permitir marcar caso “settled” si hay saldos ≠ 0.
+
+API (ejemplos de endpoints REST)
+
+POST /auth/login, POST /auth/register
+
+GET /patients?query=, POST /patients
+
+GET /cases?patient_id=&status=&orthodontist_id=, POST /cases, GET /cases/{id}
+
+POST /payments, POST /ortho-payouts, POST /clinic-advances, POST /adjustments
+
+POST /import/excel (sube archivo, devuelve previsualización y mapeo), POST /import/commit
+
+GET /reports/kpis?from=&to=, GET /reports/aging, GET /reports/margin
+
+Tests mínimos
+
+Prorrateo: para N pagos, la suma de ortho_payouts sugeridos ≤ ortho_budget_total y converge al total.
+
+Manual: no permitir exceder honorarios salvo Admin.
+
+Conversión FX consistente.
+
+Datos de ejemplo / CSVs (para seeds)
+
+patients.csv: full_name,dni,email,phone
+orthodontists.csv: full_name,cuit,email,phone
+cases.csv: patient_id,orthodontist_id,treatment_type,patient_budget_total,currency,ortho_budget_total,currency,payout_mode,start_date
+payments.csv: case_id,date,amount,currency,fx_rate,method,installment_number,notes
+ortho_payouts.csv: case_id,date,amount,currency,fx_rate,source,notes
+clinic_advances.csv: case_id,date,beneficiary_type,beneficiary_name,amount,currency,fx_rate,notes
+
+UX y performance
+
+Tablas con paginación y export CSV.
+
+Totales recalculados en el servidor.
+
+Toasts de confirmación y deshacer en 5 s si posible.
+
+Cargas idempotentes en importación.
+
+Entregables
+
+Repo Replit con frontend y backend.
+
+Script de migraciones y seeds.
+
+Tests Pytest para reglas contables.
+
+README con pasos de deploy y variables de entorno.
+
+Opciones de implementación
+
+FastAPI + React + SQLite/Postgres
+Pros: simple, claro, Python para reglas.
+Contras: dos proyectos (FE/BE).
+Costo/tiempo: medio. Escala bien.
+
+Django + Django Admin + DRF
+Pros: CRUD rápido, admin potente, permisos.
+Contras: más “opinado”, front menos flexible sin React.
+Costo/tiempo: bajo-medio para MVP.
+
+Node (NestJS) + React + Postgres
+Pros: TypeScript end-to-end, modular.
+Contras: curva de Nest mayor.
+Costo/tiempo: medio-alto.
+
+Recomiendo: Opción 1 (FastAPI + React). Balancea velocidad y control sobre las reglas de prorrateo, importación y FX.
+
+Pasos accionables
+
+Generar proyecto con este prompt.
+
+Implementar modelo y migraciones.
+
+Cargar seeds de orthodontists y un par de patients/cases.
+
+Construir “Caso (detalle)” con los 3 saldos y timeline.
+
+Implementar prorrateo automático en payout_mode=prorated.
+
+Construir importador Excel con previsualización y commit transaccional.
+
+Agregar Reportes y KPIs.
+
+Escribir tests de negocio.
+
+Desplegar.
+
+Suposición: la planilla tiene una hoja por paciente con columnas como “Fecha”, “Costo total”, “Saldo del paciente”, “Tipo de tratamiento”, “Pago a Flor”, “N° cuota”, etc. Si cambian encabezados, el importador debe permitir mapear manualmente y guardar el mapeo por clínica.
