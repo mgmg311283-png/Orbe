@@ -8,8 +8,19 @@ async function throwIfResNotOk(res: Response) {
     // Try to parse as JSON to extract error message
     try {
       const json = JSON.parse(text);
-      if (json.error) {
-        errorMessage = json.error;
+      
+      // Check if it's a Zod validation error (array of errors)
+      if (Array.isArray(json.error)) {
+        errorMessage = json.error.map((err: any) => err.message || err).join(", ");
+      }
+      // Check if there's a custom message field
+      else if (json.message) {
+        errorMessage = json.message;
+      }
+      // Otherwise use the error field
+      else if (json.error) {
+        // If error is an object, stringify it
+        errorMessage = typeof json.error === 'string' ? json.error : JSON.stringify(json.error);
       }
     } catch {
       // If not JSON, use the text as-is

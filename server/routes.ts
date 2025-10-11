@@ -286,10 +286,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json({ payment });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors });
+        const errorMessage = error.errors.map(err => `${err.path.join('.')}: ${err.message}`).join(", ");
+        return res.status(400).json({ error: "Error de validación", message: errorMessage });
       }
       console.error("Error creating payment:", error);
-      res.status(500).json({ error: "Failed to create payment" });
+      res.status(500).json({ error: "No se pudo crear el pago. Por favor, intenta de nuevo." });
     }
   });
 
