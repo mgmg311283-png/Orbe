@@ -12,7 +12,30 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-**October 11, 2025:**
+**October 11, 2025 (Session 2):**
+- **Budget Validation System**:
+  - Implemented backend validation to prevent patient payments from exceeding case budget
+  - Server returns detailed error messages showing available budget when validation fails
+  - Fixed critical bug: payments were incorrectly multiplied by exchange rate for ARS currency
+  - Now correctly handles ARS (direct amount) vs USD (amount × fxRate) conversions
+
+- **Payment Management Features**:
+  - Added DELETE /api/payments/:id endpoint to remove payments
+  - Added PATCH /api/payments/:id endpoint to edit payments with budget revalidation
+  - Implemented storage.getPayment(id) method for secure payment retrieval by ID
+  - UI shows edit/delete buttons only on patient payments (not on payouts or advances)
+  - Delete confirmation dialog prevents accidental removals
+
+- **Error Handling Improvements**:
+  - Enhanced frontend error parsing to extract JSON error messages from backend
+  - Backend validation errors now displayed in destructive (red) toasts
+  - User sees clear feedback when operations fail with specific error details
+
+- **Testing & Quality**:
+  - End-to-end tests validate budget enforcement, payment deletion, and error messaging
+  - All features tested and verified working correctly
+
+**October 11, 2025 (Session 1):**
 - Implemented complete Replit Auth authentication system
   - Migrated database from username/password to Replit Auth schema
   - Created sessions table for secure session management
