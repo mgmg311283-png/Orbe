@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   insertPatientSchema, 
   insertOrthodontistSchema,
@@ -12,8 +13,23 @@ import {
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Patients API
-  app.get("/api/patients", async (req, res) => {
+  // Setup authentication
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Patients API (protected)
+  app.get("/api/patients", isAuthenticated, async (req, res) => {
     try {
       const patients = await storage.getPatients();
       res.json(patients);
@@ -22,7 +38,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/patients/:id", async (req, res) => {
+  app.get("/api/patients/:id", isAuthenticated, async (req, res) => {
     try {
       const patient = await storage.getPatient(req.params.id);
       if (!patient) {
@@ -34,7 +50,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/patients", async (req, res) => {
+  app.post("/api/patients", isAuthenticated, async (req, res) => {
     try {
       const data = insertPatientSchema.parse(req.body);
       const patient = await storage.createPatient(data);
@@ -47,8 +63,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Orthodontists API
-  app.get("/api/orthodontists", async (req, res) => {
+  // Orthodontists API (protected)
+  app.get("/api/orthodontists", isAuthenticated, async (req, res) => {
     try {
       const orthodontists = await storage.getOrthodontists();
       res.json(orthodontists);
@@ -57,7 +73,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/orthodontists/:id", async (req, res) => {
+  app.get("/api/orthodontists/:id", isAuthenticated, async (req, res) => {
     try {
       const orthodontist = await storage.getOrthodontist(req.params.id);
       if (!orthodontist) {
@@ -69,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/orthodontists", async (req, res) => {
+  app.post("/api/orthodontists", isAuthenticated, async (req, res) => {
     try {
       const data = insertOrthodontistSchema.parse(req.body);
       const orthodontist = await storage.createOrthodontist(data);
@@ -82,8 +98,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Cases API
-  app.get("/api/cases", async (req, res) => {
+  // Cases API (protected)
+  app.get("/api/cases", isAuthenticated, async (req, res) => {
     try {
       const cases = await storage.getCases();
       res.json(cases);
@@ -92,7 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/cases/:id", async (req, res) => {
+  app.get("/api/cases/:id", isAuthenticated, async (req, res) => {
     try {
       const caseData = await storage.getCase(req.params.id);
       if (!caseData) {
@@ -156,7 +172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/cases", async (req, res) => {
+  app.post("/api/cases", isAuthenticated, async (req, res) => {
     try {
       const data = insertCaseSchema.parse(req.body);
       const caseData = await storage.createCase(data);
@@ -170,7 +186,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payments API
-  app.post("/api/payments", async (req, res) => {
+  app.post("/api/payments", isAuthenticated, async (req, res) => {
     try {
       const data = insertPaymentSchema.parse(req.body);
       const payment = await storage.createPayment(data);
@@ -214,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Ortho Payouts API
-  app.post("/api/ortho-payouts", async (req, res) => {
+  app.post("/api/ortho-payouts", isAuthenticated, async (req, res) => {
     try {
       const data = insertOrthoPayoutSchema.parse(req.body);
       const payout = await storage.createOrthoPayout(data);
@@ -228,7 +244,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Clinic Advances API
-  app.post("/api/clinic-advances", async (req, res) => {
+  app.post("/api/clinic-advances", isAuthenticated, async (req, res) => {
     try {
       const data = insertClinicAdvanceSchema.parse(req.body);
       const advance = await storage.createClinicAdvance(data);
@@ -242,7 +258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard stats
-  app.get("/api/dashboard/stats", async (req, res) => {
+  app.get("/api/dashboard/stats", isAuthenticated, async (req, res) => {
     try {
       const cases = await storage.getCases();
       
@@ -285,7 +301,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cases with patient info for dashboard table
-  app.get("/api/dashboard/cases", async (req, res) => {
+  app.get("/api/dashboard/cases", isAuthenticated, async (req, res) => {
     try {
       const cases = await storage.getCases();
       
