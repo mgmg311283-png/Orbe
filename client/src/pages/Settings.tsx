@@ -7,10 +7,22 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Settings as SettingsIcon, Building, User } from "lucide-react";
+import { Settings as SettingsIcon, Building, User, UserCheck, Mail, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function Settings() {
   const { toast } = useToast();
+  const [newEmail, setNewEmail] = useState("");
+  const [emailToDelete, setEmailToDelete] = useState<string | null>(null);
 
   const { data: user } = useQuery<any>({
     queryKey: ["/api/auth/user"],
@@ -20,8 +32,67 @@ export default function Settings() {
     queryKey: ["/api/orthodontists"],
   });
 
+  const { data: authorizedEmails = [] } = useQuery<any[]>({
+    queryKey: ["/api/authorized-emails"],
+  });
+
   const activeOrthos = orthodontists.filter((o: any) => o.active);
   const inactiveOrthos = orthodontists.filter((o: any) => !o.active);
+
+  const addEmailMutation = useMutation({
+    mutationFn: async (email: string) => {
+      return apiRequest("POST", "/api/authorized-emails", { email });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/authorized-emails"] });
+      setNewEmail("");
+      toast({
+        title: "Email autorizado agregado",
+        description: "El email ha sido agregado correctamente",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo agregar el email",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteEmailMutation = useMutation({
+    mutationFn: async (email: string) => {
+      return apiRequest("DELETE", `/api/authorized-emails/${encodeURIComponent(email)}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/authorized-emails"] });
+      setEmailToDelete(null);
+      toast({
+        title: "Email autorizado eliminado",
+        description: "El email ha sido eliminado correctamente",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo eliminar el email",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newEmail.trim()) {
+      addEmailMutation.mutate(newEmail.trim());
+    }
+  };
+
+  const handleDeleteEmail = () => {
+    if (emailToDelete) {
+      deleteEmailMutation.mutate(emailToDelete);
+    }
+  };
 
   const toggleOrthoMutation = useMutation({
     mutationFn: async ({ id, active }: { id: string; active: boolean }) => {
@@ -85,6 +156,88 @@ export default function Settings() {
                 {user?.email}
               </p>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Usuarios Autorizados */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserCheck className="h-5 w-5" />
+            Usuarios Autorizados
+          </CardTitle>
+          <CardDescription>
+            Gestiona los emails que pueden acceder a la aplicación
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Formulario para agregar email */}
+          <form onSubmit={handleAddEmail} className="flex gap-2">
+            <div className="flex-1">
+              <Label htmlFor="new-email" className="sr-only">
+                Nuevo email autorizado
+              </Label>
+              <Input
+                id="new-email"
+                type="email"
+                placeholder="email@ejemplo.com"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                disabled={addEmailMutation.isPending}
+                data-testid="input-new-email"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={addEmailMutation.isPending || !newEmail.trim()}
+              data-testid="button-add-email"
+            >
+              <Mail className="h-4 w-4 mr-2" />
+              Agregar
+            </Button>
+          </form>
+
+          {/* Lista de emails autorizados */}
+          <div className="space-y-2">
+            <h3 className="font-medium">Emails Autorizados ({authorizedEmails.length})</h3>
+            {authorizedEmails.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No hay emails autorizados
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {authorizedEmails.map((item: any) => {
+                  const isCurrentUser = item.email === user?.email;
+                  return (
+                    <div
+                      key={item.email}
+                      className="flex items-center justify-between p-3 border rounded-lg"
+                      data-testid={`authorized-email-${item.email}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium">{item.email}</span>
+                        {isCurrentUser && (
+                          <Badge variant="secondary" className="text-xs">
+                            Tú
+                          </Badge>
+                        )}
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEmailToDelete(item.email)}
+                        disabled={deleteEmailMutation.isPending}
+                        data-testid={`button-delete-email-${item.email}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -184,6 +337,31 @@ export default function Settings() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Diálogo de confirmación para eliminar email */}
+      <AlertDialog open={!!emailToDelete} onOpenChange={() => setEmailToDelete(null)}>
+        <AlertDialogContent data-testid="dialog-delete-email-confirm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar email autorizado?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará el acceso de <strong>{emailToDelete}</strong> a la aplicación.
+              No podrán iniciar sesión después de cerrar su sesión actual.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete-email">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteEmail}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete-email"
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

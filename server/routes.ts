@@ -9,6 +9,7 @@ import {
   insertPaymentSchema,
   insertOrthoPayoutSchema,
   insertClinicAdvanceSchema,
+  insertAuthorizedEmailSchema,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -517,6 +518,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching dashboard cases:", error);
       res.status(500).json({ error: "Failed to fetch dashboard cases" });
+    }
+  });
+
+  // Authorized Emails API (protected)
+  app.get("/api/authorized-emails", ...isAuthenticatedAndAuthorized, async (req, res) => {
+    try {
+      const emails = await storage.getAuthorizedEmails();
+      res.json(emails);
+    } catch (error) {
+      console.error("Error fetching authorized emails:", error);
+      res.status(500).json({ error: "Failed to fetch authorized emails" });
+    }
+  });
+
+  app.post("/api/authorized-emails", ...isAuthenticatedAndAuthorized, async (req, res) => {
+    try {
+      const validated = insertAuthorizedEmailSchema.parse(req.body);
+      
+      // Check if email is already authorized
+      const isAuthorized = await storage.isEmailAuthorized(validated.email);
+      if (isAuthorized) {
+        return res.status(400).json({ error: "Email is already authorized" });
+      }
+
+      const newEmail = await storage.addAuthorizedEmail(validated);
+      res.status(201).json(newEmail);
+    } catch (error: any) {
+      console.error("Error adding authorized email:", error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Failed to add authorized email" });
+    }
+  });
+
+  app.delete("/api/authorized-emails/:email", ...isAuthenticatedAndAuthorized, async (req, res) => {
+    try {
+      const email = decodeURIComponent(req.params.email);
+      
+      // Check if email exists
+      const isAuthorized = await storage.isEmailAuthorized(email);
+      if (!isAuthorized) {
+        return res.status(404).json({ error: "Email not found" });
+      }
+
+      // Prevent deleting the last authorized email
+      const allEmails = await storage.getAuthorizedEmails();
+      if (allEmails.length <= 1) {
+        return res.status(400).json({ error: "Cannot delete the last authorized email" });
+      }
+
+      // Prevent user from deleting their own email
+      const currentUserEmail = (req as any).user?.claims?.email;
+      if (currentUserEmail === email) {
+        return res.status(400).json({ error: "Cannot delete your own email" });
+      }
+
+      await storage.deleteAuthorizedEmail(email);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting authorized email:", error);
+      res.status(500).json({ error: "Failed to delete authorized email" });
     }
   });
 
