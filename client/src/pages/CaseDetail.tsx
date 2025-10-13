@@ -197,6 +197,29 @@ export default function CaseDetail() {
     },
   });
 
+  const deleteCaseMutation = useMutation({
+    mutationFn: async (caseId: string) => {
+      return apiRequest("DELETE", `/api/cases/${caseId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      toast({
+        title: "Caso eliminado",
+        description: "El caso y todas sus transacciones han sido eliminados exitosamente",
+      });
+      setLocation("/");
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el caso",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDeletePayment = (paymentId: string) => {
     if (confirm("¿Estás seguro de que deseas eliminar este cobro?")) {
       deleteMutation.mutate(paymentId);
@@ -212,6 +235,12 @@ export default function CaseDetail() {
   const handleDeleteAdvance = (advanceId: string) => {
     if (confirm("¿Estás seguro de que deseas eliminar este adelanto?")) {
       deleteAdvanceMutation.mutate(advanceId);
+    }
+  };
+
+  const handleDeleteCase = () => {
+    if (id) {
+      deleteCaseMutation.mutate(id);
     }
   };
 
@@ -280,6 +309,7 @@ export default function CaseDetail() {
         endDate={caseData.endDate}
         status={caseData.status}
         payoutMode={caseData.payoutMode}
+        onDelete={handleDeleteCase}
       />
 
       <div>
