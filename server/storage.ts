@@ -34,6 +34,7 @@ export interface IStorage {
   getPatient(id: string): Promise<Patient | undefined>;
   createPatient(patient: InsertPatient): Promise<Patient>;
   updatePatient(id: string, patient: Partial<InsertPatient>): Promise<Patient | undefined>;
+  deletePatient(id: string): Promise<void>;
 
   // Orthodontists
   getOrthodontists(): Promise<Orthodontist[]>;
@@ -47,6 +48,7 @@ export interface IStorage {
   getCasesByPatient(patientId: string): Promise<Case[]>;
   createCase(caseData: InsertCase): Promise<Case>;
   updateCase(id: string, caseData: Partial<InsertCase>): Promise<Case | undefined>;
+  deleteCase(id: string): Promise<void>;
 
   // Payments
   getPayments(): Promise<Payment[]>;
