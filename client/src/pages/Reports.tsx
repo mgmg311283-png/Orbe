@@ -4,9 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Calendar, DollarSign, TrendingUp, FileText } from "lucide-react";
+import { Calendar, DollarSign, TrendingUp, FileText, Download } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import * as XLSX from "xlsx";
 
 export default function Reports() {
   const [startDate, setStartDate] = useState("");
@@ -71,13 +72,77 @@ export default function Reports() {
     setEndDate("");
   };
 
+  const handleExportToExcel = () => {
+    const wb = XLSX.utils.book_new();
+
+    // Resumen sheet
+    const summaryData = [
+      ["Resumen Financiero"],
+      [""],
+      ["Total Cobrado", totalCollected],
+      ["Pagado a Ortodoncistas", totalPaidToOrtho],
+      ["Adelantos Clínica", totalAdvances],
+      ["Margen Disponible", margin],
+    ];
+    const summarySheet = XLSX.utils.aoa_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(wb, summarySheet, "Resumen");
+
+    // Pagos sheet
+    const paymentsData = [
+      ["Fecha", "Caso", "Monto", "Método"],
+      ...filteredPayments.map((p: any) => [
+        format(new Date(p.createdAt), "dd/MM/yyyy", { locale: es }),
+        p.caseId,
+        parseFloat(p.amount),
+        p.method || "-",
+      ]),
+    ];
+    const paymentsSheet = XLSX.utils.aoa_to_sheet(paymentsData);
+    XLSX.utils.book_append_sheet(wb, paymentsSheet, "Cobros");
+
+    // Payouts sheet
+    const payoutsData = [
+      ["Fecha", "Caso", "Monto", "Tipo"],
+      ...filteredPayouts.map((p: any) => [
+        format(new Date(p.createdAt), "dd/MM/yyyy", { locale: es }),
+        p.caseId,
+        parseFloat(p.amount),
+        p.source || "-",
+      ]),
+    ];
+    const payoutsSheet = XLSX.utils.aoa_to_sheet(payoutsData);
+    XLSX.utils.book_append_sheet(wb, payoutsSheet, "Pagos Ortodoncistas");
+
+    // Adelantos sheet
+    const advancesData = [
+      ["Fecha", "Beneficiario", "Monto", "Propósito"],
+      ...filteredAdvances.map((a: any) => [
+        format(new Date(a.createdAt), "dd/MM/yyyy", { locale: es }),
+        a.beneficiary || "-",
+        parseFloat(a.amount),
+        a.purpose || "-",
+      ]),
+    ];
+    const advancesSheet = XLSX.utils.aoa_to_sheet(advancesData);
+    XLSX.utils.book_append_sheet(wb, advancesSheet, "Adelantos");
+
+    const fileName = `reporte_${startDate || "inicio"}_${endDate || "fin"}.xlsx`;
+    XLSX.writeFile(wb, fileName);
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold" data-testid="text-page-title">Reportes</h1>
-        <p className="text-muted-foreground">
-          Visualiza y analiza el desempeño financiero de tu clínica
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" data-testid="text-page-title">Reportes</h1>
+          <p className="text-muted-foreground">
+            Visualiza y analiza el desempeño financiero de tu clínica
+          </p>
+        </div>
+        <Button onClick={handleExportToExcel} data-testid="button-export-excel">
+          <Download className="h-4 w-4 mr-2" />
+          Exportar a Excel
+        </Button>
       </div>
 
       {/* Filtros */}

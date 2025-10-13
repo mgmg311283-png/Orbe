@@ -12,6 +12,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**October 13, 2025 (Session 6):**
+- **Excel Export Functionality**:
+  - Added "Exportar a Excel" button to Reports page
+  - Generates comprehensive Excel file with 4 sheets:
+    - Resumen: Financial KPI summary (total collected, paid to orthodontists, advances, margin)
+    - Cobros: Detailed list of patient payments
+    - Pagos Ortodoncistas: Detailed list of orthodontist payouts
+    - Adelantos: Detailed list of clinic advances
+  - Export respects date filters applied in the Reports page
+  - File naming: `reporte_[start-date]_[end-date].xlsx`
+  - Lightweight implementation using xlsx library
+
 **October 13, 2025 (Session 5):**
 - **Private Access Control System**:
   - Created `authorized_emails` table to control application access
