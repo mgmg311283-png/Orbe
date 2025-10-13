@@ -52,10 +52,10 @@ export function PatientTable({ patients, onViewCase }: PatientTableProps) {
               <TableCell className="text-muted-foreground">{patient.dni}</TableCell>
               <TableCell>{patient.treatment}</TableCell>
               <TableCell className="text-right tabular-nums font-mono">
-                ${patient.patientBalance.toLocaleString()}
+                U$S {patient.patientBalance.toLocaleString()}
               </TableCell>
               <TableCell className="text-right tabular-nums font-mono">
-                ${patient.orthodontistBalance.toLocaleString()}
+                U$S {patient.orthodontistBalance.toLocaleString()}
               </TableCell>
               <TableCell>
                 <Badge variant={statusVariants[patient.status]} data-testid={`status-${patient.status}`}>

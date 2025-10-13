@@ -2,15 +2,53 @@
 
 ## Overview
 
-This is a web application for managing orthodontic patient accounts, specifically designed to track budgets, payments, orthodontist payouts, and clinic advances for dental practices. The system replaces Excel-based tracking with a structured database solution that supports multi-currency operations (ARS and USD) and provides automated financial calculations.
+This is a web application for managing orthodontic patient accounts, specifically designed to track budgets, payments, orthodontist payouts, and clinic advances for dental practices. The system replaces Excel-based tracking with a structured database solution operating exclusively in USD. It provides automated financial calculations, comprehensive tracking, and reporting capabilities for practice management.
 
-The application enables clinics to manage patient treatment cases with two payout modes: prorated (automatic calculation based on collected payments) or manual (independent payout amounts). It includes comprehensive financial tracking, KPI dashboards, and reporting capabilities for practice management.
+The application enables clinics to manage patient treatment cases with two payout modes: prorated (automatic calculation based on collected payments) or manual (independent payout amounts). All monetary values are displayed in USD with "U$S" prefix throughout the application.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
+
+**October 13, 2025 (Session 4):**
+- **Complete Migration to USD-Only System**:
+  - Removed all multi-currency support (ARS/USD) - system now operates exclusively in USD
+  - Eliminated currency and fxRate fields from entire stack:
+    - Database schema: cleaned payments, ortho_payouts, clinic_advances tables
+    - Backend: removed currency/fxRate from shared/schema.ts, routes, and storage
+    - Frontend: updated all components to show "U$S" prefix consistently
+  - Removed FX rate configuration section from Settings page
+  - Updated all financial calculations to work without exchange rate conversions
+  
+- **Enhanced Transaction Management**:
+  - Added DELETE functionality for all transaction types:
+    - DELETE /api/payments/:id (patient payments)
+    - DELETE /api/ortho-payouts/:id (orthodontist payouts)
+    - DELETE /api/clinic-advances/:id (clinic advances)
+  - Frontend: delete buttons in TransactionTimeline for all transaction types
+  - Confirmation dialogs before deletion to prevent accidental removals
+  
+- **UI/UX Improvements**:
+  - Fixed currency display bug in PatientTable (was showing "$" instead of "U$S")
+  - Consistent "U$S" prefix across entire application:
+    - Dashboard KPI cards and cases table
+    - Case detail page and timeline
+    - Reports page (KPI cards and transaction tables)
+    - All payment dialogs and forms
+  
+- **Data Management**:
+  - Cleaned test data from database
+  - Retained only real patient records (Juana Kohen, Mariano Gambina, Agustín Gerardo Cano)
+  - Field totalAmount in cases table stores original treatment amount
+  
+- **Testing & Quality Assurance**:
+  - Comprehensive end-to-end testing validates:
+    - Payment creation and deletion workflow
+    - Currency display consistency across all pages
+    - Transaction deletion for all types
+  - Application verified ready for production use
 
 **October 11, 2025 (Session 3):**
 - **Complete Application Features**:
