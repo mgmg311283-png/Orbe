@@ -220,6 +220,28 @@ export class DbStorage implements IStorage {
   async deleteClinicAdvance(id: string): Promise<void> {
     await db.delete(clinicAdvances).where(eq(clinicAdvances.id, id));
   }
+
+  // Delete Case (and all related transactions)
+  async deleteCase(id: string): Promise<void> {
+    // Delete all related transactions first
+    await db.delete(payments).where(eq(payments.caseId, id));
+    await db.delete(orthoPayout).where(eq(orthoPayout.caseId, id));
+    await db.delete(clinicAdvances).where(eq(clinicAdvances.caseId, id));
+    // Then delete the case
+    await db.delete(cases).where(eq(cases.id, id));
+  }
+
+  // Delete Patient (and all related cases and transactions)
+  async deletePatient(id: string): Promise<void> {
+    // Get all cases for this patient
+    const patientCases = await this.getCasesByPatient(id);
+    // Delete each case (which will delete all related transactions)
+    for (const caseData of patientCases) {
+      await this.deleteCase(caseData.id);
+    }
+    // Then delete the patient
+    await db.delete(patients).where(eq(patients.id, id));
+  }
 }
 
 export const storage = new DbStorage();

@@ -63,6 +63,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/patients/:id", isAuthenticated, async (req, res) => {
+    try {
+      await storage.deletePatient(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting patient:", error);
+      res.status(500).json({ error: "Failed to delete patient" });
+    }
+  });
+
   // Orthodontists API (protected)
   app.get("/api/orthodontists", isAuthenticated, async (req, res) => {
     try {
@@ -197,6 +207,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: error.errors });
       }
       res.status(500).json({ error: "Failed to create case" });
+    }
+  });
+
+  app.delete("/api/cases/:id", isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteCase(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting case:", error);
+      res.status(500).json({ error: "Failed to delete case" });
     }
   });
 
