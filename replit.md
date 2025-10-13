@@ -12,6 +12,47 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+**October 13, 2025 (Session 5):**
+- **Private Access Control System**:
+  - Created `authorized_emails` table to control application access
+  - Implemented `isAuthenticatedAndAuthorized` middleware combining authentication + authorization
+  - Applied middleware to all 26 protected API routes
+  - Only users with emails in `authorized_emails` table can access the application
+  - Master users: mgmg311283@gmail.com, guillerminagallego@gmail.com
+  
+- **Authorized User Management**:
+  - Added API endpoints for managing authorized emails:
+    - GET /api/authorized-emails - list all authorized emails
+    - POST /api/authorized-emails - add new authorized email (with duplicate prevention)
+    - DELETE /api/authorized-emails/:email - remove authorized email
+  - Updated Settings page with "Usuarios Autorizados" section
+  - Features: add email form, email list, delete buttons with confirmation
+  - Security validations:
+    - Cannot delete own email
+    - Cannot delete last authorized email (prevent lockout)
+    - Email uniqueness enforced
+  
+- **Case and Patient Deletion**:
+  - Implemented DELETE /api/cases/:id endpoint with cascade deletion
+  - Implemented DELETE /api/patients/:id endpoint with cascade deletion
+  - Cascade logic: deleting case removes all payments/payouts/advances, deleting patient removes all cases (which triggers cascade)
+  - Frontend: delete buttons in CaseDetailHeader and Patients page with confirmation dialogs
+  - Full data integrity: all related transactions removed when parent entity deleted
+
+- **Bug Fixes**:
+  - Fixed critical upsert bug: changed onConflictDoUpdate target from `users.id` to `users.email`
+  - Prevents duplicate key violations when same email logs in with different OIDC sub claim
+  - Ensures user profile updates correctly on subsequent logins
+  
+- **Testing & Quality Assurance**:
+  - Comprehensive end-to-end testing with Playwright validates:
+    - Authorized user management (add, duplicate prevention, delete, self-protection)
+    - Access control for unauthorized users (403 Forbidden responses)
+    - Case deletion with cascade verification
+    - Patient deletion with cascade verification
+  - All 60 test steps passed successfully
+  - Application verified secure and production-ready with access control
+
 **October 13, 2025 (Session 4):**
 - **Complete Migration to USD-Only System**:
   - Removed all multi-currency support (ARS/USD) - system now operates exclusively in USD
