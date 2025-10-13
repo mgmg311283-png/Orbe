@@ -40,10 +40,9 @@ export default function Cases() {
     patientId: "",
     orthodontistId: "",
     treatmentType: "",
+    totalAmount: "",
     patientBudgetTotal: "",
-    patientBudgetCurrency: "ARS",
     orthoBudgetTotal: "",
-    orthoBudgetCurrency: "ARS",
     payoutMode: "manual",
     status: "open",
   });
@@ -73,10 +72,9 @@ export default function Cases() {
         patientId: "",
         orthodontistId: "",
         treatmentType: "",
+        totalAmount: "",
         patientBudgetTotal: "",
-        patientBudgetCurrency: "ARS",
         orthoBudgetTotal: "",
-        orthoBudgetCurrency: "ARS",
         payoutMode: "manual",
         status: "open",
       });
@@ -241,28 +239,42 @@ export default function Cases() {
               />
             </div>
 
+            <div>
+              <Label htmlFor="totalAmount">Monto Total Original (USD) *</Label>
+              <Input
+                id="totalAmount"
+                type="number"
+                step="0.01"
+                value={formData.totalAmount}
+                onChange={(e) => setFormData({ ...formData, totalAmount: e.target.value })}
+                placeholder="Ej: 5000"
+                data-testid="input-total-amount"
+                required
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="patientBudgetTotal">Presupuesto Paciente *</Label>
+                <Label htmlFor="patientBudgetTotal">Presupuesto Paciente (USD) *</Label>
                 <Input
                   id="patientBudgetTotal"
                   type="number"
                   step="0.01"
                   value={formData.patientBudgetTotal}
                   onChange={(e) => setFormData({ ...formData, patientBudgetTotal: e.target.value })}
-                  data-testid="input-patient-budget"
+                  data-testid="input-patient-budget-total"
                   required
                 />
               </div>
               <div>
-                <Label htmlFor="orthoBudgetTotal">Honorarios Ortodoncista *</Label>
+                <Label htmlFor="orthoBudgetTotal">Honorarios Ortodoncista (USD) *</Label>
                 <Input
                   id="orthoBudgetTotal"
                   type="number"
                   step="0.01"
                   value={formData.orthoBudgetTotal}
                   onChange={(e) => setFormData({ ...formData, orthoBudgetTotal: e.target.value })}
-                  data-testid="input-ortho-budget"
+                  data-testid="input-ortho-budget-total"
                   required
                 />
               </div>

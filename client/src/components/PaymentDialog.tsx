@@ -16,23 +16,18 @@ interface PaymentDialogProps {
 }
 
 export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmount, isPending }: PaymentDialogProps) {
-  const [currency, setCurrency] = useState<"ARS" | "USD">("ARS");
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
-  const [fxRate, setFxRate] = useState("1200");
   const [method, setMethod] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validar que el método de pago esté seleccionado
     if (!method) {
       return;
     }
     
     onSubmit({ 
-      currency, 
       amount: parseFloat(amount), 
-      fxRate: currency === "USD" ? parseFloat(fxRate) : 1,
       method 
     });
   };
@@ -52,24 +47,11 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div>
-              <Label>Moneda</Label>
-              <RadioGroup value={currency} onValueChange={(v) => setCurrency(v as "ARS" | "USD")} className="flex gap-4 mt-2">
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="ARS" id="ars" data-testid="radio-ars" />
-                  <Label htmlFor="ars" className="font-normal cursor-pointer">ARS ($)</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="USD" id="usd" data-testid="radio-usd" />
-                  <Label htmlFor="usd" className="font-normal cursor-pointer">USD (U$S)</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <div>
-              <Label htmlFor="amount">Monto</Label>
+              <Label htmlFor="amount">Monto (USD)</Label>
               <Input
                 id="amount"
                 type="number"
+                step="0.01"
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -77,21 +59,6 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
                 required
               />
             </div>
-
-            {currency === "USD" && (
-              <div>
-                <Label htmlFor="fxRate">Tipo de Cambio</Label>
-                <Input
-                  id="fxRate"
-                  type="number"
-                  placeholder="1200"
-                  value={fxRate}
-                  onChange={(e) => setFxRate(e.target.value)}
-                  data-testid="input-fx-rate"
-                  required
-                />
-              </div>
-            )}
 
             <div>
               <Label htmlFor="method">Método de Pago</Label>

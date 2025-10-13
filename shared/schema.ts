@@ -66,10 +66,9 @@ export const cases = pgTable("cases", {
   patientId: varchar("patient_id").notNull().references(() => patients.id),
   orthodontistId: varchar("orthodontist_id").notNull().references(() => orthodontists.id),
   treatmentType: text("treatment_type").notNull(),
+  totalAmount: decimal("total_amount", { precision: 12, scale: 2 }).notNull(), // Monto original del tratamiento
   patientBudgetTotal: decimal("patient_budget_total", { precision: 12, scale: 2 }).notNull(),
-  patientBudgetCurrency: text("patient_budget_currency").notNull().default("ARS"),
   orthoBudgetTotal: decimal("ortho_budget_total", { precision: 12, scale: 2 }).notNull(),
-  orthoBudgetCurrency: text("ortho_budget_currency").notNull().default("ARS"),
   payoutMode: text("payout_mode").notNull().default("manual"), // prorated, manual
   startDate: timestamp("start_date").notNull().defaultNow(),
   endDate: timestamp("end_date"),
@@ -89,19 +88,18 @@ export const payments = pgTable("payments", {
   caseId: varchar("case_id").notNull().references(() => cases.id),
   date: timestamp("date").notNull().defaultNow(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  currency: text("currency").notNull().default("ARS"),
-  fxRate: decimal("fx_rate", { precision: 10, scale: 2 }).notNull().default("1"),
   method: text("method").notNull(), // cash, transfer, card, check
   installmentNumber: integer("installment_number"),
   notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const insertPaymentSchema = createInsertSchema(payments).omit({
   id: true,
   date: true,
+  createdAt: true,
 }).extend({
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
-  fxRate: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
@@ -112,15 +110,17 @@ export const orthoPayout = pgTable("ortho_payouts", {
   caseId: varchar("case_id").notNull().references(() => cases.id),
   date: timestamp("date").notNull().defaultNow(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  currency: text("currency").notNull().default("ARS"),
-  fxRate: decimal("fx_rate", { precision: 10, scale: 2 }).notNull().default("1"),
   source: text("source").notNull().default("manual"), // prorated, manual
   notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const insertOrthoPayoutSchema = createInsertSchema(orthoPayout).omit({
   id: true,
   date: true,
+  createdAt: true,
+}).extend({
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 
 export type InsertOrthoPayout = z.infer<typeof insertOrthoPayoutSchema>;
@@ -133,14 +133,16 @@ export const clinicAdvances = pgTable("clinic_advances", {
   beneficiaryType: text("beneficiary_type").notNull(), // supplier, orthodontist
   beneficiaryName: text("beneficiary_name").notNull(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  currency: text("currency").notNull().default("ARS"),
-  fxRate: decimal("fx_rate", { precision: 10, scale: 2 }).notNull().default("1"),
   notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const insertClinicAdvanceSchema = createInsertSchema(clinicAdvances).omit({
   id: true,
   date: true,
+  createdAt: true,
+}).extend({
+  amount: z.union([z.string(), z.number()]).transform(val => String(val)),
 });
 
 export type InsertClinicAdvance = z.infer<typeof insertClinicAdvanceSchema>;

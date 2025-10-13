@@ -21,9 +21,7 @@ export function OrthoPayoutDialog({
   suggestedAmount,
   isPending 
 }: OrthoPayoutDialogProps) {
-  const [currency, setCurrency] = useState<"ARS" | "USD">("ARS");
   const [amount, setAmount] = useState("");
-  const [fxRate, setFxRate] = useState("1200");
   const [notes, setNotes] = useState("");
 
   // Update amount when suggested amount changes
@@ -37,9 +35,7 @@ export function OrthoPayoutDialog({
     e.preventDefault();
     
     onSubmit({ 
-      currency, 
       amount: amount, 
-      fxRate: currency === "USD" ? fxRate : "1",
       source: suggestedAmount ? "prorated" : "manual",
       notes: notes || undefined
     });
@@ -47,8 +43,6 @@ export function OrthoPayoutDialog({
     // Reset form
     setAmount("");
     setNotes("");
-    setCurrency("ARS");
-    setFxRate("1200");
   };
 
   return (
@@ -66,21 +60,7 @@ export function OrthoPayoutDialog({
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div>
-              <Label>Moneda</Label>
-              <RadioGroup value={currency} onValueChange={(v) => setCurrency(v as "ARS" | "USD")} className="flex gap-4 mt-2">
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="ARS" id="payout-ars" data-testid="radio-payout-ars" />
-                  <Label htmlFor="payout-ars" className="font-normal cursor-pointer">ARS ($)</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="USD" id="payout-usd" data-testid="radio-payout-usd" />
-                  <Label htmlFor="payout-usd" className="font-normal cursor-pointer">USD (U$S)</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <div>
-              <Label htmlFor="payout-amount">Monto</Label>
+              <Label htmlFor="payout-amount">Monto (USD)</Label>
               <Input
                 id="payout-amount"
                 type="number"
@@ -92,22 +72,6 @@ export function OrthoPayoutDialog({
                 required
               />
             </div>
-
-            {currency === "USD" && (
-              <div>
-                <Label htmlFor="payout-fxRate">Tipo de Cambio</Label>
-                <Input
-                  id="payout-fxRate"
-                  type="number"
-                  step="0.01"
-                  placeholder="1200"
-                  value={fxRate}
-                  onChange={(e) => setFxRate(e.target.value)}
-                  data-testid="input-payout-fx-rate"
-                  required
-                />
-              </div>
-            )}
 
             <div>
               <Label htmlFor="payout-notes">Notas (opcional)</Label>
