@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticatedAndAuthorized } from "./replitAuth";
 import { 
   insertPatientSchema, 
   insertOrthodontistSchema,
@@ -17,7 +17,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', ...isAuthenticatedAndAuthorized, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
@@ -29,7 +29,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Patients API (protected)
-  app.get("/api/patients", isAuthenticated, async (req, res) => {
+  app.get("/api/patients", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const patients = await storage.getPatients();
       res.json(patients);
@@ -38,7 +38,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/patients/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/patients/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const patient = await storage.getPatient(req.params.id);
       if (!patient) {
@@ -50,7 +50,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/patients", isAuthenticated, async (req, res) => {
+  app.post("/api/patients", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertPatientSchema.parse(req.body);
       const patient = await storage.createPatient(data);
@@ -63,7 +63,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/patients/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/patients/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       await storage.deletePatient(req.params.id);
       res.status(204).send();
@@ -74,7 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Orthodontists API (protected)
-  app.get("/api/orthodontists", isAuthenticated, async (req, res) => {
+  app.get("/api/orthodontists", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const orthodontists = await storage.getOrthodontists();
       res.json(orthodontists);
@@ -83,7 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/orthodontists/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/orthodontists/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const orthodontist = await storage.getOrthodontist(req.params.id);
       if (!orthodontist) {
@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/orthodontists", isAuthenticated, async (req, res) => {
+  app.post("/api/orthodontists", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertOrthodontistSchema.parse(req.body);
       const orthodontist = await storage.createOrthodontist(data);
@@ -108,7 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/orthodontists/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/orthodontists/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const { id } = req.params;
       const data = { ...req.body };
@@ -130,7 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cases API (protected)
-  app.get("/api/cases", isAuthenticated, async (req, res) => {
+  app.get("/api/cases", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const cases = await storage.getCases();
       res.json(cases);
@@ -139,7 +139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/cases/:id", isAuthenticated, async (req, res) => {
+  app.get("/api/cases/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const caseData = await storage.getCase(req.params.id);
       if (!caseData) {
@@ -197,7 +197,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/cases", isAuthenticated, async (req, res) => {
+  app.post("/api/cases", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertCaseSchema.parse(req.body);
       const caseData = await storage.createCase(data);
@@ -210,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/cases/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/cases/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       await storage.deleteCase(req.params.id);
       res.status(204).send();
@@ -221,7 +221,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Payments API
-  app.get("/api/payments", isAuthenticated, async (req, res) => {
+  app.get("/api/payments", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const payments = await storage.getPayments();
       res.json(payments);
@@ -230,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/payments", isAuthenticated, async (req, res) => {
+  app.post("/api/payments", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       console.log("Payment request body:", JSON.stringify(req.body, null, 2));
       const data = insertPaymentSchema.parse(req.body);
@@ -299,7 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/payments/:id", isAuthenticated, async (req, res) => {
+  app.patch("/api/payments/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const { id } = req.params;
       const data = insertPaymentSchema.partial().parse(req.body);
@@ -353,7 +353,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/payments/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/payments/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deletePayment(id);
@@ -365,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Ortho Payouts API
-  app.get("/api/ortho-payouts", isAuthenticated, async (req, res) => {
+  app.get("/api/ortho-payouts", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const payouts = await storage.getOrthoPayouts();
       res.json(payouts);
@@ -374,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/ortho-payouts", isAuthenticated, async (req, res) => {
+  app.post("/api/ortho-payouts", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertOrthoPayoutSchema.parse(req.body);
       const payout = await storage.createOrthoPayout(data);
@@ -388,7 +388,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/ortho-payouts/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/ortho-payouts/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteOrthoPayout(id);
@@ -400,7 +400,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Clinic Advances API
-  app.get("/api/clinic-advances", isAuthenticated, async (req, res) => {
+  app.get("/api/clinic-advances", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const advances = await storage.getClinicAdvances();
       res.json(advances);
@@ -409,7 +409,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/clinic-advances", isAuthenticated, async (req, res) => {
+  app.post("/api/clinic-advances", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertClinicAdvanceSchema.parse(req.body);
       const advance = await storage.createClinicAdvance(data);
@@ -423,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/clinic-advances/:id", isAuthenticated, async (req, res) => {
+  app.delete("/api/clinic-advances/:id", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteClinicAdvance(id);
@@ -435,7 +435,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard stats
-  app.get("/api/dashboard/stats", isAuthenticated, async (req, res) => {
+  app.get("/api/dashboard/stats", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const cases = await storage.getCases();
       
@@ -478,7 +478,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cases with patient info for dashboard table
-  app.get("/api/dashboard/cases", isAuthenticated, async (req, res) => {
+  app.get("/api/dashboard/cases", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const cases = await storage.getCases();
       

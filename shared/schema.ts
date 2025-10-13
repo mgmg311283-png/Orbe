@@ -147,3 +147,16 @@ export const insertClinicAdvanceSchema = createInsertSchema(clinicAdvances).omit
 
 export type InsertClinicAdvance = z.infer<typeof insertClinicAdvanceSchema>;
 export type ClinicAdvance = typeof clinicAdvances.$inferSelect;
+
+// Authorized emails for access control
+export const authorizedEmails = pgTable("authorized_emails", {
+  email: varchar("email").primaryKey(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertAuthorizedEmailSchema = createInsertSchema(authorizedEmails).omit({
+  createdAt: true,
+});
+
+export type InsertAuthorizedEmail = z.infer<typeof insertAuthorizedEmailSchema>;
+export type AuthorizedEmail = typeof authorizedEmails.$inferSelect;

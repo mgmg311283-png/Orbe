@@ -14,6 +14,8 @@ import {
   type InsertOrthoPayout,
   type ClinicAdvance,
   type InsertClinicAdvance,
+  type AuthorizedEmail,
+  type InsertAuthorizedEmail,
   users,
   patients,
   orthodontists,
@@ -21,6 +23,7 @@ import {
   payments,
   orthoPayout,
   clinicAdvances,
+  authorizedEmails,
 } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 
@@ -69,6 +72,12 @@ export interface IStorage {
   getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]>;
   createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance>;
   deleteClinicAdvance(id: string): Promise<void>;
+
+  // Authorized Emails
+  getAuthorizedEmails(): Promise<AuthorizedEmail[]>;
+  isEmailAuthorized(email: string): Promise<boolean>;
+  addAuthorizedEmail(email: InsertAuthorizedEmail): Promise<AuthorizedEmail>;
+  deleteAuthorizedEmail(email: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -241,6 +250,25 @@ export class DbStorage implements IStorage {
     }
     // Then delete the patient
     await db.delete(patients).where(eq(patients.id, id));
+  }
+
+  // Authorized Emails
+  async getAuthorizedEmails(): Promise<AuthorizedEmail[]> {
+    return await db.select().from(authorizedEmails).orderBy(desc(authorizedEmails.createdAt));
+  }
+
+  async isEmailAuthorized(email: string): Promise<boolean> {
+    const result = await db.select().from(authorizedEmails).where(eq(authorizedEmails.email, email)).limit(1);
+    return result.length > 0;
+  }
+
+  async addAuthorizedEmail(emailData: InsertAuthorizedEmail): Promise<AuthorizedEmail> {
+    const result = await db.insert(authorizedEmails).values(emailData).returning();
+    return result[0];
+  }
+
+  async deleteAuthorizedEmail(email: string): Promise<void> {
+    await db.delete(authorizedEmails).where(eq(authorizedEmails.email, email));
   }
 }
 

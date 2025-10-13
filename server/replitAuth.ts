@@ -159,3 +159,26 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+export const isAuthorized: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+  
+  if (!user || !user.claims || !user.claims.email) {
+    return res.status(403).json({ message: "Forbidden: No email found" });
+  }
+
+  const email = user.claims.email;
+  const authorized = await storage.isEmailAuthorized(email);
+
+  if (!authorized) {
+    return res.status(403).json({ 
+      message: "Forbidden: Your email is not authorized to access this application",
+      email: email
+    });
+  }
+
+  next();
+};
+
+// Combined middleware: isAuthenticated + isAuthorized
+export const isAuthenticatedAndAuthorized: RequestHandler[] = [isAuthenticated, isAuthorized];
