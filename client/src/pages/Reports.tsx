@@ -47,33 +47,23 @@ export default function Reports() {
   const filteredPayouts = filterByDate(payouts);
   const filteredAdvances = filterByDate(advances);
 
-  // Calculate totals
+  // Calculate totals (all in USD now)
   const totalCollected = filteredPayments.reduce((acc: number, p: any) => {
-    const amount = parseFloat(p.amount);
-    const fxRate = parseFloat(p.fxRate);
-    return acc + (p.currency === "USD" ? amount * fxRate : amount);
+    return acc + parseFloat(p.amount);
   }, 0);
 
   const totalPaidToOrtho = filteredPayouts.reduce((acc: number, p: any) => {
-    const amount = parseFloat(p.amount);
-    const fxRate = parseFloat(p.fxRate);
-    return acc + (p.currency === "USD" ? amount * fxRate : amount);
+    return acc + parseFloat(p.amount);
   }, 0);
 
   const totalAdvances = filteredAdvances.reduce((acc: number, p: any) => {
-    const amount = parseFloat(p.amount);
-    const fxRate = parseFloat(p.fxRate);
-    return acc + (p.currency === "USD" ? amount * fxRate : amount);
+    return acc + parseFloat(p.amount);
   }, 0);
 
   const margin = totalCollected - totalPaidToOrtho - totalAdvances;
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-AR", {
-      style: "currency",
-      currency: "ARS",
-      minimumFractionDigits: 0,
-    }).format(amount);
+    return "U$S " + Math.round(amount).toLocaleString("es-AR");
   };
 
   const handleReset = () => {
@@ -239,9 +229,7 @@ export default function Reports() {
                       </td>
                       <td className="p-2">{payment.caseId.slice(0, 8)}...</td>
                       <td className="p-2 font-mono">
-                        {payment.currency === "USD" ? "US$ " : "$ "}
-                        {parseFloat(payment.amount).toLocaleString("es-AR")}
-                        {payment.currency === "USD" && ` (${payment.fxRate})`}
+                        U$S {parseFloat(payment.amount).toLocaleString("es-AR")}
                       </td>
                       <td className="p-2 capitalize">{payment.method || "-"}</td>
                     </tr>
@@ -287,9 +275,7 @@ export default function Reports() {
                       </td>
                       <td className="p-2">{payout.caseId.slice(0, 8)}...</td>
                       <td className="p-2 font-mono">
-                        {payout.currency === "USD" ? "US$ " : "$ "}
-                        {parseFloat(payout.amount).toLocaleString("es-AR")}
-                        {payout.currency === "USD" && ` (${payout.fxRate})`}
+                        U$S {parseFloat(payout.amount).toLocaleString("es-AR")}
                       </td>
                       <td className="p-2 capitalize">{payout.source || "-"}</td>
                     </tr>

@@ -18,9 +18,11 @@ interface TransactionTimelineProps {
   transactions: Transaction[];
   onEditPayment?: (id: string) => void;
   onDeletePayment?: (id: string) => void;
+  onDeletePayout?: (id: string) => void;
+  onDeleteAdvance?: (id: string) => void;
 }
 
-export function TransactionTimeline({ transactions, onEditPayment, onDeletePayment }: TransactionTimelineProps) {
+export function TransactionTimeline({ transactions, onEditPayment, onDeletePayment, onDeletePayout, onDeleteAdvance }: TransactionTimelineProps) {
   const typeConfig = {
     payment: {
       label: "Cobro Paciente",
@@ -99,6 +101,32 @@ export function TransactionTimeline({ transactions, onEditPayment, onDeletePayme
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           )}
+                        </div>
+                      )}
+                      
+                      {transaction.type === "payout" && onDeletePayout && (
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onDeletePayout(transaction.id)}
+                            data-testid={`button-delete-payout-${transaction.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {transaction.type === "advance" && onDeleteAdvance && (
+                        <div className="flex gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onDeleteAdvance(transaction.id)}
+                            data-testid={`button-delete-advance-${transaction.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       )}
                     </div>

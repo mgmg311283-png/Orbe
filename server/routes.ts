@@ -368,6 +368,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/ortho-payouts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteOrthoPayout(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting ortho payout:", error);
+      res.status(500).json({ error: "Failed to delete payout" });
+    }
+  });
+
   // Clinic Advances API
   app.get("/api/clinic-advances", isAuthenticated, async (req, res) => {
     try {
@@ -389,6 +400,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: `Error de validación: ${message}` });
       }
       res.status(500).json({ error: "Failed to create advance" });
+    }
+  });
+
+  app.delete("/api/clinic-advances/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteClinicAdvance(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting clinic advance:", error);
+      res.status(500).json({ error: "Failed to delete advance" });
     }
   });
 

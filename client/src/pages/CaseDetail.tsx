@@ -30,7 +30,6 @@ interface CaseDetail {
     id: string;
     date: string;
     amount: string;
-    currency: string;
     method: string;
     installmentNumber?: number;
     notes?: string;
@@ -39,7 +38,6 @@ interface CaseDetail {
     id: string;
     date: string;
     amount: string;
-    currency: string;
     source: string;
     notes?: string;
   }>;
@@ -47,7 +45,6 @@ interface CaseDetail {
     id: string;
     date: string;
     amount: string;
-    currency: string;
     beneficiaryName: string;
     notes?: string;
   }>;
@@ -156,9 +153,65 @@ export default function CaseDetail() {
     });
   };
 
+  const deletePayoutMutation = useMutation({
+    mutationFn: async (payoutId: string) => {
+      return apiRequest("DELETE", `/api/ortho-payouts/${payoutId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      toast({
+        title: "Pago eliminado",
+        description: "El pago al ortodoncista ha sido eliminado exitosamente",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el pago",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteAdvanceMutation = useMutation({
+    mutationFn: async (advanceId: string) => {
+      return apiRequest("DELETE", `/api/clinic-advances/${advanceId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/cases', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/dashboard/cases'] });
+      toast({
+        title: "Adelanto eliminado",
+        description: "El adelanto ha sido eliminado exitosamente",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el adelanto",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDeletePayment = (paymentId: string) => {
     if (confirm("¿Estás seguro de que deseas eliminar este cobro?")) {
       deleteMutation.mutate(paymentId);
+    }
+  };
+
+  const handleDeletePayout = (payoutId: string) => {
+    if (confirm("¿Estás seguro de que deseas eliminar este pago al ortodoncista?")) {
+      deletePayoutMutation.mutate(payoutId);
+    }
+  };
+
+  const handleDeleteAdvance = (advanceId: string) => {
+    if (confirm("¿Estás seguro de que deseas eliminar este adelanto?")) {
+      deleteAdvanceMutation.mutate(advanceId);
     }
   };
 
@@ -186,7 +239,7 @@ export default function CaseDetail() {
       date: p.date,
       type: "payment" as const,
       amount: parseFloat(p.amount),
-      currency: p.currency === "ARS" ? "$" : "U$S",
+      currency: "U$S",
       description: `Pago vía ${p.method}`,
       installmentNumber: p.installmentNumber,
     })),
@@ -195,7 +248,7 @@ export default function CaseDetail() {
       date: p.date,
       type: "payout" as const,
       amount: parseFloat(p.amount),
-      currency: p.currency === "ARS" ? "$" : "U$S",
+      currency: "U$S",
       description: `Pago a ortodoncista${p.source === "prorated" ? " (prorrateo)" : ""}`,
     })),
     ...caseData.advances.map(a => ({
@@ -203,7 +256,7 @@ export default function CaseDetail() {
       date: a.date,
       type: "advance" as const,
       amount: parseFloat(a.amount),
-      currency: a.currency === "ARS" ? "$" : "U$S",
+      currency: "U$S",
       description: `Adelanto a ${a.beneficiaryName}`,
     })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -235,7 +288,7 @@ export default function CaseDetail() {
           <StatCard
             title="Saldo Paciente"
             value={formatCurrency(caseData.balances.patientBalance)}
-            currency="$"
+            currency="U$S"
             icon={DollarSign}
             variant={caseData.balances.patientBalance > 0 ? "warning" : "success"}
             testId="stat-saldo-paciente"
@@ -243,7 +296,7 @@ export default function CaseDetail() {
           <StatCard
             title="Saldo a Ortodoncista"
             value={formatCurrency(caseData.balances.orthodontistBalance)}
-            currency="$"
+            currency="U$S"
             icon={TrendingUp}
             variant={caseData.balances.orthodontistBalance > 0 ? "warning" : "success"}
             testId="stat-saldo-ortodoncista"
@@ -251,7 +304,7 @@ export default function CaseDetail() {
           <StatCard
             title="Disponible Clínica"
             value={formatCurrency(caseData.balances.clinicAvailable)}
-            currency="$"
+            currency="U$S"
             icon={Wallet}
             variant={caseData.balances.clinicAvailable > 0 ? "success" : "default"}
             testId="stat-disponible-clinica"
@@ -284,6 +337,8 @@ export default function CaseDetail() {
             transactions={transactions} 
             onEditPayment={handleEditPayment}
             onDeletePayment={handleDeletePayment}
+            onDeletePayout={handleDeletePayout}
+            onDeleteAdvance={handleDeleteAdvance}
           />
         ) : (
           <div className="text-center py-8 border rounded-md">

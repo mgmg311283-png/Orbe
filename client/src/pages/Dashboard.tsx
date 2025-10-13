@@ -50,7 +50,7 @@ export default function Dashboard() {
           <StatCard
             title="Cobrado Total"
             value={formatCurrency(stats?.totalCollected || 0)}
-            currency="$"
+            currency="U$S"
             icon={DollarSign}
             variant="success"
             testId="stat-cobrado-total"
@@ -58,7 +58,7 @@ export default function Dashboard() {
           <StatCard
             title="Pagado a Ortodoncista"
             value={formatCurrency(stats?.totalPaidToOrtho || 0)}
-            currency="$"
+            currency="U$S"
             icon={CreditCard}
             variant="default"
             testId="stat-pagado-ortodoncista"
@@ -66,7 +66,7 @@ export default function Dashboard() {
           <StatCard
             title="Adelantos"
             value={formatCurrency(stats?.totalAdvances || 0)}
-            currency="$"
+            currency="U$S"
             icon={Wallet}
             variant="warning"
             testId="stat-adelantos"
@@ -74,7 +74,7 @@ export default function Dashboard() {
           <StatCard
             title="Margen Bruto"
             value={formatCurrency(stats?.marginBruto || 0)}
-            currency="$"
+            currency="U$S"
             icon={TrendingUp}
             variant="success"
             testId="stat-margen-bruto"

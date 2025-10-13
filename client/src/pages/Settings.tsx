@@ -7,11 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Settings as SettingsIcon, DollarSign, Building, User } from "lucide-react";
+import { Settings as SettingsIcon, Building, User } from "lucide-react";
 
 export default function Settings() {
   const { toast } = useToast();
-  const [defaultFxRate, setDefaultFxRate] = useState("1200");
 
   const { data: user } = useQuery<any>({
     queryKey: ["/api/auth/user"],
@@ -87,49 +86,6 @@ export default function Settings() {
               </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Tipo de Cambio */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
-            Tipo de Cambio Predeterminado
-          </CardTitle>
-          <CardDescription>
-            Este valor se usará como sugerencia al registrar pagos en USD
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-4 items-end">
-            <div className="flex-1 max-w-xs">
-              <Label htmlFor="fx-rate">Tipo de Cambio USD/ARS</Label>
-              <Input
-                id="fx-rate"
-                type="number"
-                step="0.01"
-                value={defaultFxRate}
-                onChange={(e) => setDefaultFxRate(e.target.value)}
-                data-testid="input-fx-rate"
-              />
-            </div>
-            <Button 
-              variant="outline"
-              onClick={() => {
-                toast({
-                  title: "Configuración guardada",
-                  description: `Tipo de cambio actualizado a ${defaultFxRate}`,
-                });
-              }}
-              data-testid="button-save-fx-rate"
-            >
-              Guardar
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Nota: Este valor es solo una sugerencia. Podrás modificarlo al registrar cada pago.
-          </p>
         </CardContent>
       </Card>
 

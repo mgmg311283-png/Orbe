@@ -60,11 +60,13 @@ export interface IStorage {
   getOrthoPayouts(): Promise<OrthoPayout[]>;
   getOrthoPayoutsByCase(caseId: string): Promise<OrthoPayout[]>;
   createOrthoPayout(payout: InsertOrthoPayout): Promise<OrthoPayout>;
+  deleteOrthoPayout(id: string): Promise<void>;
 
   // Clinic Advances
   getClinicAdvances(): Promise<ClinicAdvance[]>;
   getClinicAdvancesByCase(caseId: string): Promise<ClinicAdvance[]>;
   createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance>;
+  deleteClinicAdvance(id: string): Promise<void>;
 }
 
 export class DbStorage implements IStorage {
@@ -195,6 +197,10 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
+  async deleteOrthoPayout(id: string): Promise<void> {
+    await db.delete(orthoPayout).where(eq(orthoPayout.id, id));
+  }
+
   // Clinic Advances
   async getClinicAdvances(): Promise<ClinicAdvance[]> {
     return await db.select().from(clinicAdvances).orderBy(desc(clinicAdvances.createdAt));
@@ -207,6 +213,10 @@ export class DbStorage implements IStorage {
   async createClinicAdvance(advance: InsertClinicAdvance): Promise<ClinicAdvance> {
     const result = await db.insert(clinicAdvances).values(advance).returning();
     return result[0];
+  }
+
+  async deleteClinicAdvance(id: string): Promise<void> {
+    await db.delete(clinicAdvances).where(eq(clinicAdvances.id, id));
   }
 }
 
