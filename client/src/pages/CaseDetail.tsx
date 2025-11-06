@@ -5,7 +5,7 @@ import { TransactionTimeline } from "@/components/TransactionTimeline";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { OrthoPayoutDialog } from "@/components/OrthoPayoutDialog";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, DollarSign, TrendingUp, Wallet } from "lucide-react";
+import { ArrowLeft, DollarSign, TrendingUp, Wallet, Receipt } from "lucide-react";
 import { useLocation, useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -261,6 +261,11 @@ export default function CaseDetail() {
     return Math.round(amount).toLocaleString();
   };
 
+  // Calculate total collected from patient
+  const totalCollected = caseData.payments.reduce((sum, payment) => {
+    return sum + parseFloat(payment.amount);
+  }, 0);
+
   // Transform data for timeline
   const transactions = [
     ...caseData.payments.map(p => ({
@@ -314,7 +319,15 @@ export default function CaseDetail() {
 
       <div>
         <h2 className="text-xl font-semibold mb-4">Saldos</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            title="Total Cobrado"
+            value={formatCurrency(totalCollected)}
+            currency="U$S"
+            icon={Receipt}
+            variant="default"
+            testId="stat-total-cobrado"
+          />
           <StatCard
             title="Saldo Paciente"
             value={formatCurrency(caseData.balances.patientBalance)}
