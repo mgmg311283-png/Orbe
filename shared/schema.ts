@@ -96,10 +96,10 @@ export const payments = pgTable("payments", {
 
 export const insertPaymentSchema = createInsertSchema(payments).omit({
   id: true,
-  date: true,
   createdAt: true,
 }).extend({
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  date: z.string().or(z.date()).optional(),
 });
 
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
@@ -117,10 +117,10 @@ export const orthoPayout = pgTable("ortho_payouts", {
 
 export const insertOrthoPayoutSchema = createInsertSchema(orthoPayout).omit({
   id: true,
-  date: true,
   createdAt: true,
 }).extend({
   amount: z.union([z.string(), z.number()]).transform(val => String(val)),
+  date: z.string().or(z.date()).optional(),
 });
 
 export type InsertOrthoPayout = z.infer<typeof insertOrthoPayoutSchema>;
