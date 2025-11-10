@@ -236,6 +236,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Payment request body:", JSON.stringify(req.body, null, 2));
       const data = insertPaymentSchema.parse(req.body);
       
+      // Convert date string to Date object if provided
+      if (data.date && typeof data.date === 'string') {
+        data.date = new Date(data.date);
+      }
+      
       // Get case data to validate against patient budget
       const caseData = await storage.getCase(data.caseId);
       if (!caseData) {
@@ -378,6 +383,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/ortho-payouts", ...isAuthenticatedAndAuthorized, async (req, res) => {
     try {
       const data = insertOrthoPayoutSchema.parse(req.body);
+      
+      // Convert date string to Date object if provided
+      if (data.date && typeof data.date === 'string') {
+        data.date = new Date(data.date);
+      }
+      
       const payout = await storage.createOrthoPayout(data);
       res.status(201).json(payout);
     } catch (error) {
