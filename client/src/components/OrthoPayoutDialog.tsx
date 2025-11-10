@@ -23,6 +23,10 @@ export function OrthoPayoutDialog({
 }: OrthoPayoutDialogProps) {
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
+  const [date, setDate] = useState(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
 
   // Update amount when suggested amount changes
   useEffect(() => {
@@ -37,12 +41,14 @@ export function OrthoPayoutDialog({
     onSubmit({ 
       amount: amount, 
       source: suggestedAmount ? "prorated" : "manual",
-      notes: notes || undefined
+      notes: notes || undefined,
+      date
     });
 
     // Reset form
     setAmount("");
     setNotes("");
+    setDate(new Date().toISOString().split('T')[0]);
   };
 
   return (
@@ -59,6 +65,18 @@ export function OrthoPayoutDialog({
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
+            <div>
+              <Label htmlFor="payout-date">Fecha</Label>
+              <Input
+                id="payout-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                data-testid="input-payout-date"
+                required
+              />
+            </div>
+
             <div>
               <Label htmlFor="payout-amount">Monto (USD)</Label>
               <Input
