@@ -18,6 +18,10 @@ interface PaymentDialogProps {
 export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmount, isPending }: PaymentDialogProps) {
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
   const [method, setMethod] = useState("");
+  const [date, setDate] = useState(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +32,8 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
     
     onSubmit({ 
       amount: parseFloat(amount), 
-      method 
+      method,
+      date 
     });
   };
 
@@ -46,6 +51,18 @@ export function PaymentDialog({ open, onOpenChange, onSubmit, mode, suggestedAmo
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
+            <div>
+              <Label htmlFor="date">Fecha</Label>
+              <Input
+                id="date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                data-testid="input-payment-date"
+                required
+              />
+            </div>
+
             <div>
               <Label htmlFor="amount">Monto (USD)</Label>
               <Input
