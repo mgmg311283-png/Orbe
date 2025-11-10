@@ -48,3 +48,21 @@ The application follows a "New York" style variant from Shadcn, featuring a cust
 ### Font Resources
 
 -   **Google Fonts**: Inter (UI font), JetBrains Mono (monospace).
+
+## Recent Changes
+
+### November 10, 2025 (Session 7)
+
+**Editable Dates for Payments:**
+- Modified payment and payout schemas to accept optional date field (string or Date)
+- Added date input fields to PaymentDialog and OrthoPayoutDialog components
+- Date inputs default to today's date in YYYY-MM-DD format
+- Backend routes convert date strings to Date objects before database persistence
+- Users can now record payments and payouts with custom dates (e.g., for backdating transactions)
+- End-to-end testing confirmed functionality works correctly
+
+**Orthodontist Payment Tracking Enhancement:**
+- Modified StatCard component to accept optional subtitle prop
+- Updated "Saldo a Ortodoncista" card in case detail to show payment progress
+- Displays subtitle: "Pagado: U$S X / Total: U$S Y"
+- Helps users quickly see payment progress without mental calculations
