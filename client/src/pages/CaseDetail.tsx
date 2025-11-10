@@ -16,6 +16,7 @@ interface CaseDetail {
   patientId: string;
   orthodontistId: string;
   treatmentType: string;
+  totalAmount: string;
   payoutMode: "prorated" | "manual";
   status: "open" | "settled" | "cancelled";
   startDate: string;
@@ -310,6 +311,7 @@ export default function CaseDetail() {
         patientName={caseData.patient.fullName}
         orthodontist={caseData.orthodontist.fullName}
         treatmentType={caseData.treatmentType}
+        totalAmount={caseData.totalAmount}
         startDate={caseData.startDate}
         endDate={caseData.endDate}
         status={caseData.status}

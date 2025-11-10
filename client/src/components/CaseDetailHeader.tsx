@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Stethoscope, Calendar, Trash2 } from "lucide-react";
+import { User, Stethoscope, Calendar, Trash2, DollarSign } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +18,7 @@ interface CaseDetailHeaderProps {
   patientName: string;
   orthodontist: string;
   treatmentType: string;
+  totalAmount: string;
   startDate: string;
   endDate?: string;
   status: "open" | "settled" | "cancelled";
@@ -28,7 +29,8 @@ interface CaseDetailHeaderProps {
 export function CaseDetailHeader({ 
   patientName, 
   orthodontist, 
-  treatmentType, 
+  treatmentType,
+  totalAmount,
   startDate, 
   endDate,
   status,
@@ -91,7 +93,7 @@ export function CaseDetailHeader({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <Stethoscope className="h-4 w-4 text-muted-foreground" />
                 <div>
@@ -105,6 +107,16 @@ export function CaseDetailHeader({
                 <div>
                   <p className="text-muted-foreground">Tratamiento</p>
                   <p className="font-medium">{treatmentType}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <div>
+                  <p className="text-muted-foreground">Monto Original</p>
+                  <p className="font-medium font-mono">
+                    U$S {Math.round(parseFloat(totalAmount)).toLocaleString("es-AR")}
+                  </p>
                 </div>
               </div>
 

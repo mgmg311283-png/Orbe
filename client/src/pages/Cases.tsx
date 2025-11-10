@@ -19,6 +19,7 @@ interface Case {
   patientId: string;
   orthodontistId: string;
   treatmentType: string;
+  totalAmount: string;
   payoutMode: string;
   status: string;
 }
@@ -138,6 +139,7 @@ export default function Cases() {
                   <TableRow>
                     <TableHead>Paciente</TableHead>
                     <TableHead>Tratamiento</TableHead>
+                    <TableHead>Monto</TableHead>
                     <TableHead>Modo de Pago</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
@@ -152,6 +154,9 @@ export default function Cases() {
                           {patient?.fullName || "Sin nombre"}
                         </TableCell>
                         <TableCell>{caseItem.treatmentType}</TableCell>
+                        <TableCell className="font-mono">
+                          U$S {Math.round(parseFloat(caseItem.totalAmount)).toLocaleString("es-AR")}
+                        </TableCell>
                         <TableCell>
                           <Badge variant="outline">
                             {payoutModeLabels[caseItem.payoutMode] || caseItem.payoutMode}
