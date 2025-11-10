@@ -53,7 +53,12 @@ interface CaseDetail {
     patientBalance: number;
     orthodontistBalance: number;
     clinicAvailable: number;
+    totalCollected: number;
+    totalPaidToOrtho: number;
+    totalAdvances: number;
   };
+  patientBudgetTotal: string;
+  orthoBudgetTotal: string;
 }
 
 export default function CaseDetail() {
@@ -262,7 +267,7 @@ export default function CaseDetail() {
     return Math.round(amount).toLocaleString();
   };
 
-  // Calculate total collected from patient
+  // Calculate total collected from patient (for display in card)
   const totalCollected = caseData.payments.reduce((sum, payment) => {
     return sum + parseFloat(payment.amount);
   }, 0);
@@ -345,6 +350,7 @@ export default function CaseDetail() {
             icon={TrendingUp}
             variant={caseData.balances.orthodontistBalance > 0 ? "warning" : "success"}
             testId="stat-saldo-ortodoncista"
+            subtitle={`Pagado: U$S ${formatCurrency(caseData.balances.totalPaidToOrtho)} / Total: U$S ${formatCurrency(parseFloat(caseData.orthoBudgetTotal))}`}
           />
           <StatCard
             title="Disponible Clínica"

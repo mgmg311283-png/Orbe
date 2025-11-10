@@ -9,9 +9,10 @@ interface StatCardProps {
   currency?: string;
   variant?: "default" | "success" | "warning" | "error";
   testId?: string;
+  subtitle?: string;
 }
 
-export function StatCard({ title, value, icon: Icon, currency, variant = "default", testId }: StatCardProps) {
+export function StatCard({ title, value, icon: Icon, currency, variant = "default", testId, subtitle }: StatCardProps) {
   const variantStyles = {
     default: "text-foreground",
     success: "text-chart-2",
@@ -29,6 +30,9 @@ export function StatCard({ title, value, icon: Icon, currency, variant = "defaul
               {currency && <span className="text-lg mr-1">{currency}</span>}
               {value}
             </div>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground mt-2">{subtitle}</p>
+            )}
           </div>
           <div className="flex-shrink-0">
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center">
