@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticatedAndAuthorized } from "./replitAuth";
+import { registerAccountingRoutes } from "./accountingRoutes";
 import { 
   insertPatientSchema, 
   insertOrthodontistSchema,
@@ -16,6 +17,9 @@ import { z } from "zod";
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication
   await setupAuth(app);
+
+  // Register accounting module routes (isolated under /accounting/*)
+  registerAccountingRoutes(app);
 
   // Auth routes
   app.get('/api/auth/user', ...isAuthenticatedAndAuthorized, async (req: any, res) => {
