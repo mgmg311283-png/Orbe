@@ -17,6 +17,14 @@ import Reports from "@/pages/Reports";
 import Settings from "@/pages/Settings";
 import Landing from "@/pages/Landing";
 import { useAuth } from "@/hooks/useAuth";
+import {
+  AccountingDashboard,
+  AccountingProfessionals,
+  AccountingIncome,
+  AccountingExpenses,
+  AccountingCases,
+  AccountingSettlements,
+} from "@/pages/accounting";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -34,6 +42,12 @@ function Router() {
           <Route path="/casos/:id" component={CaseDetail} />
           <Route path="/reportes" component={Reports} />
           <Route path="/configuracion" component={Settings} />
+          <Route path="/contabilidad" component={AccountingDashboard} />
+          <Route path="/contabilidad/profesionales" component={AccountingProfessionals} />
+          <Route path="/contabilidad/ingresos" component={AccountingIncome} />
+          <Route path="/contabilidad/gastos" component={AccountingExpenses} />
+          <Route path="/contabilidad/casos" component={AccountingCases} />
+          <Route path="/contabilidad/liquidaciones" component={AccountingSettlements} />
         </>
       )}
       <Route component={NotFound} />
