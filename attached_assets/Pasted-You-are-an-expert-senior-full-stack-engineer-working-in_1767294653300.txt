@@ -1,0 +1,251 @@
+You are an expert senior full-stack engineer working inside my existing Replit project (already running). Your task is to ADD a new module called “Contabilidad del Consultorio” to the existing “Ortodoncia” system. CRITICAL: do not modify or break anything already built for Ortodoncia. Add only new, isolated code.
+
+========================
+0) NON-NEGOTIABLE RULES
+========================
+- DO NOT change existing routes, existing DB tables, existing UI screens, or existing business logic.
+- DO NOT refactor old code unless strictly required for integration; if unavoidable, keep it minimal and backward compatible.
+- Implement everything under a new namespace/prefix:
+  - Backend routes: /accounting/*
+  - Frontend pages: /accounting/*
+- New DB tables ONLY (no altering old tables). Prefix all new tables with acct_*
+- Reuse existing authentication if present; otherwise create simple auth ONLY for the accounting module without affecting the rest.
+- Add a feature flag ACCOUNTING_MODULE=true so this can be enabled/disabled safely.
+
+========================
+1) WHAT I NEED (BUSINESS)
+========================
+The clinic currently tracks finances in Excel/Google Sheets. I need the software module to replace that Excel (not replacing the appointment system). I need to:
+A) Know income breakdown by source:
+   1) Payments from patients (cobranzas)
+   2) Room rentals (alquiler de consultorios)
+   3) Commission/retained percentage from patients treated by other professionals (e.g. clinic keeps a %)
+B) Know expense breakdown by category in %:
+   - Expensas
+   - Sueldos
+   - Laboratorio
+   - Materiales
+   - Servicios
+   - Mantenimiento
+   - Otros
+C) Automate monthly settlements (“liquidaciones”) for each professional:
+   - Typical rule: professional gets 50% of collected amount
+   - Some cases have lab costs tied to that case and must be considered
+   - Output monthly summary per professional + detail lines
+   - Export to CSV/Excel (PDF optional)
+
+IMPORTANT accounting rule:
+- Only REAL collections count as income. “Presupuestos” (quotes) must NOT be treated as debt or income.
+
+========================
+2) DATA MODEL (NEW TABLES)
+========================
+Create new DB tables (SQL) with migrations:
+
+2.1) acct_professionals
+- id (pk)
+- name (string)
+- active (boolean default true)
+- default_split_percent (numeric, e.g. 50.00)
+- billing_mode enum: 'PERCENT' | 'FIXED' | 'MIXED' (start with PERCENT)
+- fixed_amount_ars (nullable)
+- notes (text nullable)
+- created_at, updated_at
+
+2.2) acct_income
+- id (pk)
+- date (date)
+- source_type enum: 'PACIENTE' | 'ALQUILER' | 'COMISION' | 'OTRO'
+- patient_name (string nullable)
+- professional_id (fk -> acct_professionals.id, nullable)
+- counterparty (string nullable)  // e.g. renter name
+- concept (string)               // short label
+- amount_ars (numeric)           // always stored for reporting
+- currency_original enum 'ARS'|'USD' (default 'ARS')
+- amount_original (numeric nullable)
+- fx_official (numeric nullable)
+- fx_blue (numeric nullable)
+- notes (text nullable)
+- tags (json/array nullable)
+- created_at, updated_at
+
+2.3) acct_expense
+- id (pk)
+- date (date)
+- expense_category enum:
+  'EXPENSAS'|'SUELDOS'|'LABORATORIO'|'MATERIALES'|'SERVICIOS'|'MANTENIMIENTO'|'OTROS'
+- vendor (string nullable)
+- staff_person (string nullable)
+- staff_subtype (string nullable) // sueldo/extra/aguinaldo/bono etc.
+- concept (string)
+- amount_ars (numeric)
+- currency_original enum 'ARS'|'USD' (default 'ARS')
+- amount_original (numeric nullable)
+- fx_official (numeric nullable)
+- fx_blue (numeric nullable)
+- notes (text nullable)
+- tags (json/array nullable)
+- created_at, updated_at
+
+2.4) acct_cases (optional but recommended for settlements)
+- id (pk)
+- date (date)
+- professional_id (fk)
+- patient_name (string nullable)
+- collected_amount_ars (numeric)
+- split_percent_override (numeric nullable)
+- lab_cost_ars (numeric default 0)
+- materials_cost_ars (numeric default 0)
+- notes (text nullable)
+- created_at, updated_at
+
+2.5) acct_settlements
+- id (pk)
+- professional_id (fk)
+- period_year (int)
+- period_month (int)
+- status enum 'PENDING'|'PAID' (default 'PENDING')
+- gross_collected_ars (numeric)
+- professional_share_ars (numeric)
+- lab_cost_ars (numeric)
+- materials_cost_ars (numeric)
+- net_to_pay_ars (numeric)
+- clinic_retained_ars (numeric)
+- created_at, updated_at
+
+2.6) acct_settlement_lines
+- id (pk)
+- settlement_id (fk)
+- case_id (fk nullable)
+- date (date)
+- patient_name (string nullable)
+- collected_amount_ars (numeric)
+- split_percent (numeric)
+- professional_share_ars (numeric)
+- lab_cost_ars (numeric)
+- materials_cost_ars (numeric)
+- net_line_ars (numeric)
+- created_at, updated_at
+
+Notes:
+- If the current stack does not support JSON/array, store tags as text (comma-separated) but keep API compatible.
+
+========================
+3) MODULE FEATURES (MVP)
+========================
+3.1) Navigation + isolation
+- Add a new menu item “Contabilidad” that links to /accounting.
+- If ACCOUNTING_MODULE=false hide it.
+
+3.2) Pages (Frontend)
+A) /accounting/dashboard
+- Filters: date range, month/year quick select
+- KPIs: total income, total expense, net, net margin %
+- Breakdown tables:
+  - Income by source_type: amount + %
+  - Expense by expense_category: amount + %
+- Simple chart optional (line per month: income vs expense)
+
+B) /accounting/income
+- CRUD income rows
+- Filters: date range, source_type, professional, text search (notes/concept)
+- Import button (xlsx/csv) for income
+
+C) /accounting/expenses
+- CRUD expense rows
+- Filters: date range, category, vendor/staff, text search
+- Import button (xlsx/csv) for expenses
+
+D) /accounting/professionals
+- CRUD professionals
+- Set default_split_percent
+
+E) /accounting/cases
+- CRUD cases (professional cases) used to compute settlements
+- Fields: date, professional, patient_name, collected_amount_ars, split%, lab/materials costs
+
+F) /accounting/settlements
+- Select month/year -> Generate settlements (idempotent)
+- Show per professional: gross, share, costs, net_to_pay, clinic_retained, status
+- Drill down detail lines
+- Export CSV/Excel for settlement
+
+3.3) Backend (API)
+Implement REST endpoints under /accounting/api/*
+- GET/POST/PUT/DELETE income
+- GET/POST/PUT/DELETE expenses
+- GET/POST/PUT/DELETE professionals
+- GET/POST/PUT/DELETE cases
+- POST /accounting/api/settlements/generate?year=YYYY&month=MM
+- GET /accounting/api/settlements?year=YYYY&month=MM
+- GET /accounting/api/settlements/:id
+- GET /accounting/api/settlements/:id/export (csv/xlsx)
+
+3.4) Settlement computation rules (MVP)
+- Use acct_cases as the source of professional-attributed collections.
+- For each professional for the selected month:
+  gross = sum(collected_amount_ars)
+  split = case override if present else professional.default_split_percent
+  professional_share = sum(collected_amount_ars * split/100)
+  lab_cost = sum(lab_cost_ars)
+  materials_cost = sum(materials_cost_ars)
+  net_to_pay = professional_share - lab_cost - materials_cost
+  clinic_retained = gross - professional_share
+- Create settlement + lines.
+- Must be idempotent: re-running generate for same month/year should:
+  - either delete/recreate settlements for that period if status=PENDING
+  - or refuse if status=PAID
+- Provide clear error messages.
+
+========================
+4) IMPORT FROM EXCEL/SHEETS (IMPORTANT)
+========================
+Add import wizards for income and expense:
+- Accept .xlsx and .csv
+- Show mapping UI (auto-detect common headers)
+- Validate: date parse, numeric amounts, required fields
+- Dedupe option:
+  - Compute fingerprint hash: date + amount_ars + concept + notes + source/category
+  - Skip duplicates unless user forces import
+- Save import log in a new table acct_import_logs:
+  - id, type (INCOME/EXPENSE), file_name, imported_rows, skipped_rows, error_rows, created_at, details_json/text
+
+Input formats to support (based on existing Excel habits):
+Income commonly has columns like:
+- Fecha, Tipo, Alquileres, Profesional, Pesos, Dólar oficial, Dólar blue, Observaciones/Paciente
+Expense commonly has:
+- Fecha, Sueldo, Servicios, Laboratorio, Materiales, Mantenimiento, Pesos, Valor USD, Dólar oficial, Dólar blue, Observaciones
+The importer should allow that:
+- If a row has multiple expense columns filled (e.g. Sueldo and Servicios), split into multiple expense rows by category.
+- If “Pesos” is present, map to amount_ars.
+- If only USD and FX are present, compute amount_ars.
+
+========================
+5) QUALITY / SAFETY
+========================
+- Add unit tests for settlement math and import parsing.
+- Add seed/demo data ONLY for dev.
+- Ensure performance for 1–5 years of records (few thousand rows) is fine.
+
+========================
+6) DELIVERABLES
+========================
+When done, provide:
+1) A short architecture note in README: how to use /accounting and generate settlements.
+2) DB migrations for acct_* tables.
+3) Working UI pages.
+4) Working API.
+5) Import working for xlsx/csv.
+
+========================
+7) EXECUTION INSTRUCTIONS
+========================
+First, inspect the current repo (stack, routing, ORM, DB). Then:
+- Create the new module folder structure.
+- Add migrations.
+- Build API routes.
+- Build UI pages.
+- Wire feature flag.
+- Add tests.
+
+Start now. Do not ask me questions; make reasonable assumptions and document them in comments/README.
