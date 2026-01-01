@@ -164,13 +164,13 @@ export default function AccountingExpenses() {
           Gastos
         </h1>
         <div className="flex items-center gap-2">
-          <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <Select value={filterCategory || "all"} onValueChange={(val) => setFilterCategory(val === "all" ? "" : val)}>
             <SelectTrigger className="w-40" data-testid="select-filter-category">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Todos" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Todos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               {expenseCategories.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
                   {cat.label}

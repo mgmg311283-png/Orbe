@@ -165,13 +165,13 @@ export default function AccountingIncome() {
           Ingresos
         </h1>
         <div className="flex items-center gap-2">
-          <Select value={filterSourceType} onValueChange={setFilterSourceType}>
+          <Select value={filterSourceType || "all"} onValueChange={(val) => setFilterSourceType(val === "all" ? "" : val)}>
             <SelectTrigger className="w-40" data-testid="select-filter-source">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Todos" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Todos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               {sourceTypes.map((type) => (
                 <SelectItem key={type.value} value={type.value}>
                   {type.label}
@@ -270,14 +270,14 @@ export default function AccountingIncome() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Profesional</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <Select onValueChange={(val) => field.onChange(val === "none" ? "" : val)} value={field.value || "none"}>
                             <FormControl>
                               <SelectTrigger data-testid="select-professional">
                                 <SelectValue placeholder="Ninguno" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">Ninguno</SelectItem>
+                              <SelectItem value="none">Ninguno</SelectItem>
                               {professionals?.map((p) => (
                                 <SelectItem key={p.id} value={p.id}>
                                   {p.name}
