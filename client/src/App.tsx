@@ -86,8 +86,17 @@ function AppContent({ style }: { style: React.CSSProperties }) {
           <header className="flex items-center justify-between p-4 border-b sticky top-0 bg-background z-10">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild data-testid="button-logout">
-                <a href="/api/logout">Cerrar Sesión</a>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="button-logout"
+                onClick={async () => {
+                  await fetch("/api/logout", { method: "POST" });
+                  queryClient.clear();
+                  window.location.href = "/";
+                }}
+              >
+                Cerrar Sesión
               </Button>
               <ThemeToggle />
             </div>

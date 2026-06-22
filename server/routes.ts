@@ -24,9 +24,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
   app.get('/api/auth/user', ...isAuthenticatedAndAuthorized, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      const email = (req.session as any)?.userEmail;
+      res.json({ email, firstName: null, lastName: null, profileImageUrl: null });
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -585,7 +584,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Prevent user from deleting their own email
-      const currentUserEmail = (req as any).user?.claims?.email;
+      const currentUserEmail = (req as any).session?.userEmail;
       if (currentUserEmail === email) {
         return res.status(400).json({ error: "Cannot delete your own email" });
       }
