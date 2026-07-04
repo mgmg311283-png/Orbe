@@ -22,7 +22,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: isProduction,
+      secure: false, // HTTP deployment
       maxAge: sessionTtl,
     },
   });
